@@ -256,7 +256,7 @@
 }
 #hud > .lang-pick > .mo-dau-tranh,#hud > .mo-dau.ngay > .mo-dau-tranh{visibility:hidden}
 #hud > .lang-pick{overflow-y:auto}
-body:has(#hud > .lang-pick) #tai{visibility:hidden!important}
+
 #hud .lang-pick > .hud-khung.lang-pick-box{
   box-sizing:border-box;width:min(438px,100%);min-width:0;
   padding:clamp(17px,4vw,33px);
@@ -332,17 +332,21 @@ body:has(#hud > .lang-pick) #tai{visibility:hidden!important}
 @media(forced-colors:active){#hud .lang-pick,#hud .mo-dau:not(.chuyen){background:Canvas!important;color:CanvasText!important}}
 </style>
 <link rel="stylesheet" href="/pntt-ink-frames.css?v=1">
+<script defer src="/pntt-popup-motion.js?v=1"></script>
 </head>
   <body>
     <!-- Màn tải: % theo mốc game hoàn tất, không dùng bộ đếm giả. -->
     <style>
       #tai {position:fixed;inset:0;z-index:100;display:grid;place-items:center;
-        background:#f7f6f3 var(--pn-rice-grain) repeat;color:#212120;
-        font-family:"Noto Serif","Times New Roman",serif;transition:opacity .5s ease-out}
+        background:#e2e2e2 linear-gradient(#fff3,#fff3) center/cover no-repeat;color:#212120;
+        background-image:linear-gradient(#fff3,#fff3),var(--pn-opening-art);
+        background-position:center;background-size:cover;background-repeat:no-repeat;
+        font-family:"Noto Serif","Times New Roman",serif;transition:opacity .42s ease-in-out}
       #tai.xong{opacity:0;pointer-events:none}
+      #tai.xong[data-pn-finished]{transition-delay:.16s}
       #tai .pn-load{width:min(430px,calc(100% - 46px));text-align:center}
-      #tai .pn-load-title{margin:0 0 clamp(21px,5vw,38px);font-size:clamp(27px,6vw,44px);
-        font-weight:700;line-height:1.24;letter-spacing:.035em}
+      #tai .pn-load-title{margin:0 0 clamp(21px,5vw,38px);font-size:clamp(36px,9vw,66px);font-family:"Kaiti SC",STKaiti,KaiTi,"Noto Serif CJK SC","Songti SC",SimSun,serif;
+        font-weight:700;line-height:1.24;letter-spacing:.11em;text-shadow:0 1px 2px #fffe}
       #tai .pn-load-meter{--pn-load-value:0%;position:relative;height:clamp(16px,4vw,25px);
         background:var(--pn-brush) center/100% 100% no-repeat}
       #tai .pn-load-meter::before{content:"";position:absolute;inset:0;background:#f7f6f3;opacity:.85}
@@ -350,7 +354,7 @@ body:has(#hud > .lang-pick) #tai{visibility:hidden!important}
         clip-path:inset(0 calc(100% - var(--pn-load-value)) 0 0);transition:clip-path .22s ease-out}
       #tai .pn-load-label{display:flex;justify-content:space-between;margin:7px 3px 0;font-size:.88rem;color:#494946}
       #tai output{font-variant-numeric:tabular-nums}
-      @media(prefers-reduced-motion:reduce){#tai,#tai .pn-load-ink{transition:none}}
+      @media(prefers-reduced-motion:reduce){#tai,#tai.xong[data-pn-finished],#tai .pn-load-ink{transition:none}}
       @media(forced-colors:active){
         #tai{background:Canvas;color:CanvasText}#tai .pn-load-label{color:CanvasText}
         #tai .pn-load-meter{background:Canvas;border:1px solid CanvasText}
@@ -361,7 +365,7 @@ body:has(#hud > .lang-pick) #tai{visibility:hidden!important}
     <div id="tai" data-nosnippet aria-label="Đang mở game" aria-busy="true">
       <span id="pn-native-boot-step" hidden></span>
       <section class="pn-load">
-        <h1 class="pn-load-title">Phàm Nhân Tu Tiên</h1>
+        <h1 class="pn-load-title" lang="zh-Hans" aria-label="Phàm Nhân Tu Tiên">凡人修仙</h1>
         <div class="pn-load-meter" id="pn-load-meter" role="progressbar" aria-labelledby="pn-load-text"
              aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="pn-load-ink" aria-hidden="true"></div></div>
         <div class="pn-load-label"><div id="pn-load-text">Tải dữ liệu</div><output id="pn-load-value" aria-live="off">0%</output></div>
@@ -380,12 +384,16 @@ body:has(#hud > .lang-pick) #tai{visibility:hidden!important}
           }
           var steps=window.__tuTienBootSteps||{},next=last;
           for(var key in marks)if(steps[key]===true)next=Math.max(next,marks[key]);
-          if(window.__tuTienReady===true) next=100;
+          if(window.__tuTienReady===true || cover.hasAttribute("data-pn-finished")) next=100;
           if(next!==last){
             last=next;bar.style.setProperty("--pn-load-value",next+"%");bar.setAttribute("aria-valuenow",String(next));value.textContent=next+"%";
           }
           if(last===100){cover.setAttribute("aria-busy","false");clearInterval(timer);}
         }
+        cover.addEventListener("pntt-loading-finished", () => {
+          cover.setAttribute("data-pn-finished","");
+          update();
+        }, {once:true});
         timer=setInterval(update,70);
         update();
       })();
