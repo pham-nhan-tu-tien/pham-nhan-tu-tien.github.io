@@ -347,9 +347,9 @@
       /* The loading art dims to solid black while the map remains covered.
          Both phases share a clock, so the map brightens with no black hold. */
       #tai.xong[data-pn-map-reveal]{opacity:1;transition:none;pointer-events:auto;
-        animation:pn-map-reveal .72s linear .14s both}
+        animation:pn-map-reveal 2.4s linear .14s both}
       #tai.xong[data-pn-map-reveal]::after{content:"";position:absolute;inset:0;z-index:2;
-        background:#000;pointer-events:none;animation:pn-map-black .72s linear .14s both}
+        background:#000;pointer-events:none;animation:pn-map-black 2.4s linear .14s both}
       @keyframes pn-map-black{
         0%{opacity:0;animation-timing-function:ease-in}
         44%,100%{opacity:1}
@@ -445,7 +445,7 @@
               node.removeEventListener("animationend",onReveal);
               close();
             });
-            cleanup=setTimeout(close,950);
+            cleanup=setTimeout(close,2800);
           }else cleanup=setTimeout(close,650);
         }
         window.__pnttMapHandoff={
