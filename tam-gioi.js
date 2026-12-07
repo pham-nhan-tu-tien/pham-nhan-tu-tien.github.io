@@ -7168,7 +7168,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
 
   function installImperialCourt(tt,mod){
     const TAKE=MOD+"_lap_trieu_dai", ORDER=MOD+"_trieu_chinh", AFTER="vkt_trieu_sau_ha_thanh",
-      SYNC=MOD+"_trieu_cap_nhat", UPGRADE=MOD+"_trieu_nang_cap", DECIDE=MOD+"_trieu_xu_ly", PROMOTE=MOD+"_trieu_thang_cap";
+      SYNC=MOD+"_trieu_cap_nhat", UPGRADE=MOD+"_trieu_nang_cap", DECIDE=MOD+"_trieu_xu_ly", PROMOTE=MOD+"_trieu_thang_cap", HEIR=MOD+"_trieu_cau_tu";
     const docs={"items/ngoc_ti_de_vuong.yaml":[{
       id:IMPERIAL_SEAL,ten:"Ngọc Tỉ Đế Vương",loai:"phap_khi",pham_cap:4,canh_gioi:2,
       he:["vo_sac"],hinh:["X","X"],linh_luc:2,gia:0,tag:["chi_khai_bao"],
@@ -7192,6 +7192,72 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
     const title=r=>r?.nhanVat?.ten??"Tân đế";
     const notify=s=>queueMicrotask(()=>vktToast(tt.ui,s));
     const territoryKey=(r,w)=>{const land=w?.vktRoyalTerritory,country=land?land.forSlot(r.viTri):w?.info?.(r.viTri)?.quocGia;return country&&"royal:"+country;};
+    const factionRel=tt.core["world/faction_rel"], faction=tt.core["world/faction"],
+      generated=tt.core["world/faction_gen"], npcCore=tt.core["character/npc"], family=tt.core["character/family"];
+    const guardRank=r=>Math.max(0,Math.trunc(r.nhanVat?.canhGioi??0)-1);
+    const guardNames=["Tạ Huyền Vũ","Mạc Tĩnh Phong"];
+    const consortNames={nu:["Tạ Vân Nghi","Lục Thanh Uyển"],nam:["Tạ Vân Trì","Lục Thanh Hành"]};
+    function localRoyalFactionIds(ctx,reign){
+      const slot=reign.slot,run=ctx.run;
+      const keys=new Set([
+        ...Object.keys(run.factionLive??{}).filter(k=>faction?.factionHome?.(ctx,k)===slot),
+        ...(generated?.genDefsAt?.(ctx,slot)??[]).map(a=>a.key),
+        ...Object.keys(run.factionOverlay??{}).filter(k=>run.factionOverlay[k]?.slot===slot)
+      ]);
+      const burg=generated?.burgOf?.(ctx.world.info(slot)?.diaDanh);
+      if(burg!==undefined)for(const row of ctx.world.data?.diaDanh??[])
+        if(row.loai==="gia_toc"&&row.burg===burg)keys.add(row.id);
+      return [...keys].filter(k=>!!k&&k!==reign.key&&run.factionLive?.[k]?.fallen===undefined);
+    }
+    function makeRoyalNpc(ctx,reign,role,index){
+      const r=ctx.run,guard=role==="guard",rank=guard?guardRank(r):0;
+      const t=ctx.content.npc.get(guard?"npc.thanh_vien_the_luc":"npc.nguoi_o_thon_tran")??
+        [...ctx.content.npc.values()].find(a=>Array.isArray(a.tuoi)&&a.tuoi[1]>=22);
+      if(!t||typeof npcCore?.taoNpc!=="function")return;
+      const gender=guard?(index?"nu":"nam"):(r.nhanVat.gioiTinh==="nu"?"nam":"nu");
+      const id=npcCore.taoNpc({...ctx,enc:{...ctx.enc,slot:reign.slot}}, {...t,the_luc:undefined,tuoi:[23,26]}, undefined,
+        {ten:guard?guardNames[index]:consortNames[gender][index],gioiTinh:gender,canhGioi:rank,pastBonds:false,quiet:true});
+      const n=r.npc[id];if(!n)return;
+      Object.assign(n,{home:reign.slot,que:reign.slot,noiGap:reign.slot,pinned:true,haoCam:guard?85:70,
+        danhPhan:guard?"quen_biet":"dao_lu",namDanhPhan:r.nam,namSinh:r.nam-(23+index),tieuCanhGioi:0});
+      delete n.theLuc;delete n.seat;delete n.trip;delete n.chuaGap;
+      return id;
+    }
+    function syncRoyalHousehold(ctx,reign){
+      const r=ctx.run,house=reign.household??{},roleLists={};
+      for(const [role,field] of [["guard","guards"],["consort","consorts"]]){
+        roleLists[field]=[0,1].map(i=>{
+          const candidate=house[field]?.[i];
+          return r.npc[candidate]?.song?candidate:makeRoyalNpc(ctx,reign,role,i)??null;
+        });
+      }
+      const rank=guardRank(r);
+      for(const id of roleLists.guards){
+        const n=r.npc[id];if(!n||n.canhGioi===rank)continue;
+        n.canhGioi=rank;n.tieuCanhGioi=0;n.tuVi=0;
+      }
+      const prior={...house.allianceBefore};
+      if(factionRel?.setRel)for(const key of localRoyalFactionIds(ctx,reign)){
+        const before=factionRel.getRel?.(r,reign.key,key);
+        if(!Object.hasOwn(prior,key))prior[key]=before??null;
+        if(before?.kind!=="ally")factionRel.setRel(r,reign.key,key,{kind:"ally"});
+      }
+      return {...reign,household:{...roleLists,allianceBefore:prior,year:Math.floor(r.nam),rank}};
+    }
+    function palaceNeedsSync(r,reign){
+      const h=reign.household;
+      return !h||h.rank!==guardRank(r)||h.year!==Math.floor(r.nam)||
+        [h.guards,h.consorts].some(group=>Array.isArray(group)&&group.some(id=>id&&!r.npc[id]?.song));
+    }
+    mod.addAction(HEIR,(ctx,id,h)=>{
+      const r=ctx.run,reign=h.data()?.[VKT_IMPERIAL_KEY];
+      if(!reign||ctx.readOnly||r.ketThuc||r.active||r.tran||r.viTri!==reign.slot||!playerImperialReign(r,reign.key)||
+        !reign.household?.consorts?.includes(id)||!r.npc[id]?.song)return "khong_tick";
+      const block=family?.conceiveBlock?.(ctx,id);
+      if(block){notify(block);return "khong_tick";}
+      fx?.applyEffects?.([{cau_tu:id}],ctx);
+      return "khong_tick";
+    });
     try{mod.patch("core/world/royal","royalText",orig=>function(ctx,field,...args){
       const key=ctx.story?.faction??native?.royalOfPlace?.(ctx,ctx.run.oNoi??ctx.run.viTri);
       if(field==="hoang_de"&&key&&playerImperialReign(ctx.run,key))return title(ctx.run);
@@ -7258,7 +7324,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
         if(!court.head){
           ((r.factionSeats??={})[key]??={})["leader.0"]={resumeYear:r.nam+1e6};
         }
-        const newReign=applyImperialLuck(r,{key,since,slot,era,dynastyName,orders:0,head:court.head,works:{},tier:0},COURT_TIERS[0][2]);
+        const newReign=syncRoyalHousehold(ctx,applyImperialLuck(r,{key,since,slot,era,dynastyName,orders:0,head:court.head,works:{},tier:0},COURT_TIERS[0][2]));
         setImperialRegalia(r,true);
         h.setData({...base,[VKT_IMPERIAL_KEY]:{...newReign,nextCase:courtNext(r,newReign,Math.floor(r.nam))}});
         tell(ctx,title(r)+" đăng cơ, lập "+dynastyName+", lấy niên hiệu "+era+" nguyên niên.");
@@ -7311,15 +7377,21 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
         const seat=r.factionSeats?.[reign.key]?.["leader.0"];
         if(seat?.resumeYear>r.nam+1000)seat.resumeYear=r.nam;
       }
+      for(const [key,before] of Object.entries(reign.household?.allianceBefore??{}))
+        if(factionRel?.getRel?.(r,reign.key,key)?.kind==="ally")factionRel.setRel(r,reign.key,key,before??undefined);
       if(creditedImperialLuck(reign))applyImperialLuck(r,reign,0);
       setImperialRegalia(r,false);
       const next={...d};delete next[VKT_IMPERIAL_KEY];h.setData(next);
       tell(ctx,"Ngôi vua đã mất. Ngọc Tỉ Đế Vương và khí vận Hoàng triều không còn.");
     }
     function updateCourt(ctx,_v,h){
-      const r=ctx.run,d=h.data()??{},reign=d[VKT_IMPERIAL_KEY];
+      const r=ctx.run;let d=h.data()??{},reign=d[VKT_IMPERIAL_KEY];
       if(!reign||r.tran||r.ketThuc||ctx.readOnly)return "khong_tick";
       if(!playerImperialReign(r,reign.key)||isUpperMap(r.banDo)){loseCrown(ctx,d,reign,h);return "khong_tick";}
+      if(palaceNeedsSync(r,reign)){
+        reign=syncRoyalHousehold(ctx,reign);
+        d={...d,[VKT_IMPERIAL_KEY]:reign};h.setData(d);
+      }
       const year=Math.floor(r.nam),court=r.factionLive[reign.key],pending=reign.case;
       if(reign.bonusPoints!==courtTier(reign)[2]){
         const points=courtTier(reign)[2], before=creditedImperialLuck(reign);
@@ -7445,6 +7517,21 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
         }
         line("p","Triều chính · Ổn định "+Math.round(Number(r.factionLive[reign.key].p)||0)+"/100 · Đã ban "+reign.orders+" chiếu");
         if(r.viTri!==reign.slot){line("p","Về Hoàng cung để thiết triều.");return;}
+        line("h4","Hậu cung và hộ giá");
+        const house=reign.household??{};
+        const guards=(house.guards??[]).map(id=>r.npc[id]).filter(n=>n?.song);
+        if(guards.length)line("p","Cấm vệ hộ giá: "+guards.map(n=>n.ten).join(" và ")+" · Kém ngươi một đại cảnh giới (thấp nhất Phàm Nhân).");
+        const localCount=Object.keys(house.allianceBefore??{}).length;
+        if(localCount)line("p","Thế lực trong thành quy thuận: "+localCount+".");
+        line("p","Mua hàng trong thành còn nửa giá; món dưới 2.000 linh thạch đôi khi được biếu. Đấu giá giảm thêm 20%.");
+        for(const id of house.consorts??[]){
+          const n=r.npc[id];if(!n?.song)continue;
+          const pending=r.family?.pending?.some(p=>p.partner===id);
+          const kids=(r.family?.members??[]).map(k=>r.npc[k]).filter(k=>k?.parents?.includes(id));
+          line("p","Phi tần · "+n.ten+(pending?" · Đang chờ tin vui":"")+(kids.length?" · "+kids.map(k=>k.ten).join(", "):""));
+          const action=button("Cầu tự cùng "+n.ten,()=>tt.game.modAction(MOD,HEIR,id));
+          action.disabled ||= !!pending;
+        }
         button("Hộ bộ: Cứu tế (3k linh thạch)",()=>tt.game.modAction(MOD,ORDER,"relief"));
         button("Công bộ: Tu sửa đê đường (7k linh thạch)",()=>tt.game.modAction(MOD,ORDER,"works"));
         if(old&&!key)slideStoryFrames(old,null);
@@ -7472,7 +7559,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
           const s=tt.state(),r=s.run,reign=dataFor(r)[VKT_IMPERIAL_KEY];
           if(!reign||r.ketThuc||r.tran||r.active||s.saveLock||tt.game.locked)return;
           const year=Math.floor(r.nam);
-          if(!playerImperialReign(r,reign.key)||isUpperMap(r.banDo)||reign.bonusPoints!==courtTier(reign)[2]||
+          if(!playerImperialReign(r,reign.key)||isUpperMap(r.banDo)||reign.bonusPoints!==courtTier(reign)[2]||palaceNeedsSync(r,reign)||
             (reign.case?year>=reign.case.by:year>=(reign.nextCase??Infinity)))tt.game.modAction(MOD,SYNC);
         });
       };
