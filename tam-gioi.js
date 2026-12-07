@@ -4884,6 +4884,70 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
     const gap=targetRank>=5?50:targetRank>=3?25:15;
     return !Number.isFinite(last)||year-last>=gap;
   }
+  // Lifespan pills cool down independently per item and per incarnation.
+  const longevityYears=(item,list=item?.dung)=>item?.loai==="dan_duoc"&&Array.isArray(list)?
+    list.reduce((sum,e)=>sum+(Number.isFinite(e?.tho_nguyen)&&e.tho_nguyen>0?e.tho_nguyen:0),0):0;
+  function installLongevityCooldown(tt,mod){
+    if(typeof mod.patch!=="function")return;
+    const effects="core/kernel/effects",combat="core/combat/actions";
+    const patch=(path,name,wrap)=>{
+      try{mod.patch(path,name,wrap);return true;}
+      catch(e){mod.log("Đan tăng thọ: "+name+" chưa tương thích ("+e.message+").");return false;}
+    };
+    const contexts=new WeakMap(), contextsByBag=new WeakMap();
+    const currentRun=()=>tt.phase==="ready"?tt.state()?.run:null;
+    const runFor=character=>character&&(contexts.get(character)||contextsByBag.get(character.tuiDo)||currentRun());
+    const key=id=>"vkt_longevity_until."+id;
+    const remaining=(run,id)=>Math.max(0,(Number(run?.flags?.[key(id)])||0)-(Number(run?.nam)||0));
+    const duration=years=>years>=1?Math.ceil(years)+" năm":Math.max(1,Math.ceil(years*12))+" tháng";
+    const wait=(run,item)=>remaining(run,item.id)>1e-8?
+      "Còn "+duration(remaining(run,item.id))+" nữa mới dùng lại được "+item.ten+".":undefined;
+    const use=patch(effects,"applyUseEffects",orig=>function(ctx,item,list,...args){
+      if(!ctx?.run||!longevityYears(item,list))return orig.call(this,ctx,item,list,...args);
+      const run=ctx.run,character=run.nhanVat;
+      if(wait(run,item))return;
+      const when=run.nam,before=Number(character?.thoNguyenThem)||0;
+      const result=orig.call(this,ctx,{...item,bo_qua_duoc_khang:true},list,...args);
+      const gained=(Number(character?.thoNguyenThem)||0)-before;
+      if(gained>0&&Number.isFinite(when))(run.flags??={})[key(item.id)]=when+gained;
+      return result;
+    });
+    if(!use)return;
+    for(const name of ["useItem","useItems"])patch(effects,name,orig=>function(ctx,...args){
+      const character=ctx?.run?.nhanVat, bag=character?.tuiDo;
+      if(!character||!bag)return orig.call(this,ctx,...args);
+      const prev=contexts.get(character),prevBag=contextsByBag.get(bag);
+      contexts.set(character,ctx.run);contextsByBag.set(bag,ctx.run);
+      try{return orig.call(this,ctx,...args);}
+      finally{
+        if(prev)contexts.set(character,prev);else contexts.delete(character);
+        if(prevBag)contextsByBag.set(bag,prevBag);else contextsByBag.delete(bag);
+      }
+    });
+    patch(effects,"itemUseBlockReason",orig=>function(character,item,...args){
+      if(!longevityYears(item))return orig.call(this,character,item,...args);
+      return wait(runFor(character),item)??orig.call(this,character,{
+        ...item,bo_qua_duoc_khang:true,dung:item.dung.filter(e=>!(Number(e?.heal)>0))
+      },...args);
+    });
+    patch(effects,"maxItemUses",orig=>function(character,item,...args){
+      const n=orig.call(this,character,item,...args);
+      return longevityYears(item)?Math.min(1,n):n;
+    });
+    patch(combat,"chanDungDo",orig=>function(fight,item,...args){
+      if(longevityYears(item)){
+        const blocked=wait(currentRun(),item);
+        if(blocked)return blocked;
+        if((fight?.ta?.tieuHao?.[item.id]??0)>0)return "Mỗi trận chỉ dùng được một viên "+item.ten+".";
+      }
+      return orig.call(this,fight,item,...args);
+    });
+    mod.modify("itemTooltip",({item,value})=>{
+      const row=tt.game?.env?.content?.items?.get(item),run=currentRun();
+      if(!Array.isArray(value)||!run||!longevityYears(row))return value;
+      return [...value,wait(run,row)??"Dùng lại sau số năm thọ nguyên mà viên đan cộng thêm."];
+    });
+  }
   // One counter per item and incarnation; no cross-item or per-battle reset.
   const DOSE_CATEGORIES=new Set(["dan_duoc","linh_duoc","yeu_tai","nguyen_lieu","dac_san"]);
   const DOSE_NUMBERS=new Set(["thuong_the","heal","injury","tu_vi","tho_nguyen","tam_ma","dao_tam","khi_van","toc_do_tu_luyen"]);
@@ -4894,7 +4958,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
   const RECOVERY_ONLY="Trong giao tranh chỉ dùng được đan hồi phục.";
   const RECOVERY_HIGH_FIRST="Hãy dùng đan hồi phục phẩm cao hơn trước.";
   const HEAL_STAGES=[0,.5,1,2]; // Thời gian hồi tự nhiên theo bậc thương thế của game gốc.
-  const recoveryPower=(item,list=item?.dung)=>item?.loai==="dan_duoc"&&!exemptDemonCore(item)&&Array.isArray(list)?
+  const recoveryPower=(item,list=item?.dung)=>item?.loai==="dan_duoc"&&!exemptDemonCore(item)&&!longevityYears(item)&&Array.isArray(list)?
     list.reduce((sum,e)=>sum+Math.max(0,Number(e?.heal)||0),0):0;
   function recoveryTimes(run){
     const row=run?.modData?.[MOD]?.recoveryWindow;
@@ -4943,7 +5007,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
     });
   }
   function doseManaged(item,list=item?.dung){
-    return DOSE_CATEGORIES.has(item?.loai)&&!exemptDemonCore(item)&&Array.isArray(list)&&
+    return DOSE_CATEGORIES.has(item?.loai)&&!exemptDemonCore(item)&&!longevityYears(item)&&Array.isArray(list)&&
       list.some(effect=>effect&&Object.keys(effect).some(k=>managedDoseKey(item,k)&&(DOSE_NUMBERS.has(k)||DOSE_SPECIAL.has(k)||["stat","tu_luyen","pha_binh_canh"].includes(k))));
   }
   const doseRate=used=>used<3?1:used<5?.4:0;
@@ -9538,6 +9602,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       const settleFog=installLocalFog(tt,mod);
       installMeasuredRescues(mod);
       installDoseLimits(tt,mod);
+      installLongevityCooldown(tt,mod);
       installInjuryAndTravel(tt,mod);
       const secretPillReady=installSecretPill(tt,mod);
       const compatPenalty=installCompatPenalty(tt,mod);
