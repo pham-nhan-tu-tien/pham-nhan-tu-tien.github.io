@@ -15,7 +15,7 @@
     ".ui-help-pop", ".ui-multi-select-pop", "[role=dialog]", "[role=alertdialog]",
     "dialog", "[popover]", ".ui-popup-backdrop", "#hud > .hud-man", ".lang-pick", ".mo-dau"
   ].join(",");
-  const excluded = ".pn-ket-dan-film,.pn-tiger-film,.pn-popup-ghost";
+  const excluded = ".pn-ket-dan-film,.pn-tiger-film,.pntt-coronation,#pntt-royal-trial,.pn-popup-ghost";
   const story = ".hud-encounter";
   const text = (el) => el?.textContent?.trim() || "";
   const entries = new Map(), exits = new Set(), animation = new WeakMap();

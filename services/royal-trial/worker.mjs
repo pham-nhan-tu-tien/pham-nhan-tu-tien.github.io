@@ -2,9 +2,9 @@ const campaign="coronation-v1";
 const origins=new Set(["https://hcmuskhtn.github.io","https://pham-nhan-tu-tien.github.io"]);
 const encoding=new TextEncoder();
 const render=(body,status,headers={})=>Response.json(body,{status,headers:{"Cache-Control":"no-store","Vary":"Origin",...headers}});
-async function digest(secret,ip) {
+async function digest(secret,ip,namespace) {
   const key=await crypto.subtle.importKey("raw",encoding.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
-  const bytes=new Uint8Array(await crypto.subtle.sign("HMAC",key,encoding.encode(campaign+"\n"+ip)));
+  const bytes=new Uint8Array(await crypto.subtle.sign("HMAC",key,encoding.encode(namespace+"\n"+ip)));
   return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
 }
 export default {
@@ -21,8 +21,9 @@ export default {
     if(!ip||ip.length>64||!(/^[0-9a-f:.]+$/.test(ip))||!env.CORONATION_HMAC||env.CORONATION_HMAC.length<32||!env.CLAIMS)
       return render({granted:false},503,cors);
     try{
-      const fingerprint=await digest(env.CORONATION_HMAC,ip);
-      const result=await env.CLAIMS.prepare("INSERT INTO coronation_claims(campaign,fingerprint) VALUES (?,?) ON CONFLICT(campaign,fingerprint) DO NOTHING").bind(campaign,fingerprint).run();
+      const namespace=env.CORONATION_SMOKE==="1"?campaign+"-smoke":campaign;
+      const fingerprint=await digest(env.CORONATION_HMAC,ip,namespace);
+      const result=await env.CLAIMS.prepare("INSERT INTO coronation_claims(campaign,fingerprint) VALUES (?,?) ON CONFLICT(campaign,fingerprint) DO NOTHING").bind(namespace,fingerprint).run();
       return render({granted:result.meta.changes===1},200,cors);
     }catch{return render({granted:false},503,cors);}
   }

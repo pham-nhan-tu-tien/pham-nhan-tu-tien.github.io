@@ -3994,7 +3994,8 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
   // native newRun event is also a map entry point, not just initial boot.
   function maybeStartImperialTrial(tt){
     const world=tt.game?.env?.world,s=tt.state(),run=s.run;
-    if(!world||!run||isUpperMap(world.id)||s.saveLock||tt.game.locked)return;
+    if(!world||!run||s.saveLock||tt.game.locked)return;
+    const upper=isUpperMap(world.id);
     const identity=ascIdentity(run),loc=run.viTri,date=run.nam;
     const guard=()=>{
       if(tt.phase!=="ready"||tt.game.env.world!==world||tt.game.locked)return false;
@@ -4002,7 +4003,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       return !next.saveLock&&!live?.ketThuc&&!live?.tran&&!live?.active&&!live?.realmTrip&&
         live?.viTri===loc&&live?.nam===date&&ascIdentity(live)===identity;
     };
-    if(guard())void window.PNTTCoronation?.maybeStart({world,run,guard});
+    if(guard())void window.PNTTCoronation?.maybeStart({world,run,guard,upper});
   }
   function installGeographyLifecycle(tt,mod){
     let inFlight=null;
@@ -7352,7 +7353,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       const choices=hall.scenes.quoc_kho.choices.map(c=>c.effects?.some(e=>e.cong_pha_phu_de==="diet")?
         {...c,effects:[...c.effects,{goto_scene:AFTER}]}:c);
       const after={text:"Tiền triều đã mất. Trăm quan im lặng chờ ngươi định đoạt ngôi báu.",choices:[
-        {text:"Đăng cơ, lập triều đại",effects:[{[TAKE]:"king"}]},
+        {text:"Lên làm vua",effects:[{[TAKE]:"king"}]},
         {text:"Lập vua mới, nhận chức Quốc sư",effects:[{[TAKE]:"minister"}]},
         {text:"Không nhận ngôi",effects:[{[TAKE]:"leave"}]}
       ]};
@@ -7479,7 +7480,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       const button=(s,fn)=>{const b=line("button",s);b.type="button";b.disabled=!!(state.saveLock||tt.game.locked||r.active);b.onclick=fn;return b;};
       if(win&&!r.active){
         line("h3","Sau khi hạ thành");
-        button("Đăng cơ, lập triều",()=>tt.game.modAction(MOD,TAKE,"king"));
+        button("Lên làm vua",()=>tt.game.modAction(MOD,TAKE,"king"));
         button("Đưa người khác lên ngôi, nhận chức Quốc sư",()=>tt.game.modAction(MOD,TAKE,"minister"));
         button("Không nhận ngôi",()=>tt.game.modAction(MOD,TAKE,"leave"));
       }
@@ -10105,6 +10106,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
           warmVktMapNames(tt);
           const refreshGeography=installGeographyLifecycle(tt,mod);
           refreshGeography().then(()=>maybeStartImperialTrial(tt)).catch(error=>console.warn("Địa đồ bổ sung:",error));
+          tt.subscribe?.(()=>maybeStartImperialTrial(tt));
           upperStats.ready();
           enableNpcFloor();
           applyState(tt.state());

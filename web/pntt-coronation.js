@@ -72,8 +72,26 @@
   // Separate launch surface: no game state, storage or player data is sent.
   // When no server URL is configured, don't prompt, guess an IP or block play.
   let trialChecked=false;
-  async function maybeStart({world,run,guard}={}){
-    if(trialChecked||!world||!run||!window.PNTTRoyalTrial?.start||!world.geoV22||run.tran||run.active||run.ketThuc||run.realmTrip)return false;
+  const atlas="/core/canh-gioi/ui/dia-do-10x/nui-may-v1";
+  async function earthlyTrial() {
+    // An ascended character can still see the prologue as a memory of Phàm Giới.
+    // The synthetic survey never includes their inventory, location or run.
+    const res=await fetch(atlas+".json",{credentials:"same-origin",signal:AbortSignal.timeout(3500)});
+    if(!res.ok)return null;
+    const raw=await res.json(),slots=[],names=new Map();
+    for(const [id,at] of Object.entries(raw.rows??{})){
+      const [x,y,land,,,name]=at;
+      if(!land||!Number.isFinite(x)||!Number.isFinite(y)||!name)continue;
+      const capital=/(?:Hoàng Thành|Hoàng Đô|Đế Đô|Kinh Đô)/iu.test(name);
+      if(!capital)continue;
+      slots.push({id,x,y});names.set(id,{ten:name,loai:"kinh_do"});
+    }
+    if(!slots.length)return null;
+    slots.push({id:"trial.entry",x:1007,y:693});
+    return {world:{slots,info:id=>({diaDanh:names.get(id)})},run:{viTri:"trial.entry"},mapBox:raw.box};
+  }
+  async function maybeStart({world,run,guard,upper=false}={}){
+    if(trialChecked||!world||!run||!window.PNTTRoyalTrial?.start||(!upper&&!world.geoV22)||run.tran||run.active||run.ketThuc||run.realmTrip)return false;
     trialChecked=true;
     try{
       const cfg=await fetch("/royal-trial-config.json",{cache:"no-store",credentials:"same-origin",signal:AbortSignal.timeout(2000)});
@@ -88,7 +106,9 @@
           return response.ok&&(await response.json())?.granted===true;
         }catch(_){return false;}
       };
-      return await window.PNTTRoyalTrial.start({world,run,claim,guard,mapUrl:"/core/canh-gioi/ui/dia-do-10x/nui-may-v1.webp",mapBox:world.geoV22?.box});
+      const ctx=upper?await earthlyTrial():{world,run,mapBox:world.geoV22?.box};
+      if(!ctx)return false;
+      return await window.PNTTRoyalTrial.start({...ctx,claim,guard,mapUrl:atlas+".webp"});
     }catch(_){return false;}
   }
   window.PNTTCoronation=Object.freeze({play,maybeStart});
