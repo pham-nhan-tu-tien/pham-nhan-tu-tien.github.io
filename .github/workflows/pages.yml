@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -25,5 +26,21 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: public
+      - name: Wait for the Pages artifact to become visible
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for delay in 1 2 3 4 5 5 5 5 5 5 5 5; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" \
+                --jq '.artifacts[] | select(.name == "github-pages" and (.expired | not)) | .id' |
+                grep -Eq '^[0-9]+$'; then
+              exit 0
+            fi
+            sleep "$delay"
+          done
+          echo 'GitHub Pages artifact is not visible yet.' >&2
+          exit 1
       - uses: actions/deploy-pages@v4
         id: publish

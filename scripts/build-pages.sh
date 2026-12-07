@@ -4,6 +4,7 @@ set -euo pipefail
 source_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$source_dir"
 BUILD_ID=$(git rev-parse HEAD)
+BUILD_TIME=$(git show -s --format=%ct HEAD)
 OUT=${1:-public}
 [[ "$OUT" = /* ]] || OUT="$source_dir/$OUT"
 : "${RUNNER_TEMP:?RUNNER_TEMP must point to a writable temp directory}"
@@ -36,16 +37,23 @@ if test -f cinematics-assets.sha256; then
   cp h-10-do-kiep-phi-thang-ngang.mp4 h-10-do-kiep-phi-thang-doc.mp4 "$OUT/choi/media/canh-tien-cap/v1/"
   test "$(find "$OUT/choi/media/canh-tien-cap/v1" -name '*.mp4' | wc -l)" -eq 80
 fi
-python3 - "$BUILD_ID" "$OUT/choi.html" "$OUT/choi/index.html" <<'PYTHON'
+python3 - "$BUILD_ID" "$BUILD_TIME" "$OUT/choi.html" "$OUT/choi/index.html" <<'PYTHON'
 from pathlib import Path
 import sys
-version, *pages = sys.argv[1:]
+version, timestamp, *pages = sys.argv[1:]
 for page in map(Path, pages):
     source = page.read_bytes()
     asset = b"index-DM5DgIrd.js"
     if asset not in source:
         raise SystemExit(f"Entrypoint asset missing: {page}")
-    page.write_bytes(source.replace(asset, asset + b"?rev=" + version.encode("ascii")))
+    build = b"PNTT_BUILD_ID_PLACEHOLDER"
+    time = b"PNTT_BUILD_TIME_PLACEHOLDER"
+    if source.count(build) != 1 or source.count(time) != 1:
+        raise SystemExit(f"Missing PNTT version markers: {page}")
+    page.write_bytes(source.replace(asset, asset + b"?rev=" + version.encode("ascii"))
+                          .replace(build, version.encode("ascii"))
+                          .replace(time, timestamp.encode("ascii")))
 PYTHON
 touch "$OUT/.nojekyll"
 printf '%s\n' "${BUILD_ID}" > "$OUT/build-id.txt"
+printf '{"build":"%s","time":%s}\n' "$BUILD_ID" "$BUILD_TIME" > "$OUT/build-info.json"

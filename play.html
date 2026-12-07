@@ -29,12 +29,51 @@
 
     <script type="importmap">{"imports":{"/assets/index-DM5DgIrd\u002ejs":"/assets/index-DM5DgIrd.js","/core/canh-gioi/main.js":"/core/canh-gioi/main.js?rev=ink-and-tiger-v1"}}</script>
     <link rel="modulepreload" href="/assets/index-DM5DgIrd.js" />
+    <meta name="pntt-build" content="PNTT_BUILD_ID_PLACEHOLDER">
+    <meta name="pntt-build-time" content="PNTT_BUILD_TIME_PLACEHOLDER">
     <script type="module">
-      import("/assets/index-DM5DgIrd" + ".js");
+      async function openGame() {
+        const build = document.querySelector('meta[name="pntt-build"]')?.content;
+        const builtAt = Number(document.querySelector('meta[name="pntt-build-time"]')?.content);
+        const validBuild = /^[a-f0-9]{40}$/;
+        const gamePage = new URL(location.href);
+        window.__pnttStartupPhase = "checking";
+        if (validBuild.test(build) && Number.isSafeInteger(builtAt) && builtAt > 0) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 2700);
+          try {
+            // The two hostnames have separate saves. Only check the site
+            // currently open and never navigate the user to the other one.
+            const manifest = new URL("/build-info.json", gamePage.origin);
+            manifest.searchParams.set("check", String(Date.now()));
+            const response = await fetch(manifest, {
+              cache:"no-store", redirect:"error", credentials:"same-origin", signal:controller.signal
+            });
+            const latest = response.ok ? await response.json() : null;
+            if (validBuild.test(latest?.build) && Number.isSafeInteger(latest?.time) &&
+                latest.time >= builtAt && latest.build !== build &&
+                gamePage.searchParams.get("pntt_build") !== latest.build) {
+              window.__pnttStartupPhase = "downloading";
+              // Let the loading overlay repaint before replacing the HTML.
+              await new Promise(resolve => setTimeout(resolve, 120));
+              gamePage.searchParams.set("pntt_build", latest.build);
+              location.replace(gamePage.href);
+              return;
+            }
+          } catch (_) {
+            // A slow connection or missing manifest should not block play.
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+        window.__pnttStartupPhase = "loading";
+        return import("/assets/index-DM5DgIrd" + ".js");
+      }
+      void openGame();
     </script>
     <link rel="modulepreload" crossorigin href="/assets/react-dnKALbU0.js">
     <link rel="stylesheet" crossorigin href="/assets/index-_PYbmxn5.css">
-  <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="/doc-lo.svg"><link rel="stylesheet" href="/pham-nhan-title.css"><script src="/pham-nhan-updates.js?v=20261207-ink-tiger"></script>    <style id="pham-nhan-jade-theme">
+  <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="/doc-lo.svg"><link rel="stylesheet" href="/pham-nhan-title.css"><script src="/pham-nhan-updates.js?v=20261207-startup-check"></script>    <style id="pham-nhan-jade-theme">
       /* Presentation only: keep the native view tree, event handlers and game state. */
       :root{
         --pn-ink:#142e2a; --pn-muted:#435b55; --pn-jade:#17604e;
@@ -396,21 +435,26 @@
         <h1 class="pn-load-title" lang="zh-Hans" aria-label="Phàm Nhân Tu Tiên">凡人修仙</h1>
         <div class="pn-load-meter" id="pn-load-meter" role="progressbar" aria-labelledby="pn-load-text"
              aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="pn-load-ink" aria-hidden="true"></div></div>
-        <div class="pn-load-label"><div id="pn-load-text">Tải dữ liệu</div><output id="pn-load-value" aria-live="off">0%</output></div>
+        <div class="pn-load-label"><div id="pn-load-text">Đang kiểm tra bản cập nhật…</div><output id="pn-load-value" aria-live="off">0%</output></div>
       </section>
     </div>
     <script>
       (function(){
         var cover=document.getElementById("tai"),bar=document.getElementById("pn-load-meter"),value=document.getElementById("pn-load-value");
         var marks={"moved-save":5,mods:18,content:38,font:49,"map-data":64,game:78,"map-build":91,"map-draw":98};
-        var last=0,lastLang="",timer=0;
+        var last=0,lastMode="",timer=0;
         function update(){
           if(!cover.isConnected){clearInterval(timer);return;}
           var lang=document.documentElement.lang||"vi";
-          if(lang!==lastLang){
-            lastLang=lang;document.getElementById("pn-load-text").textContent=lang.startsWith("zh")?"加载数据":lang.startsWith("en")?"Loading data":"Tải dữ liệu";
+          var phase=window.__pnttStartupPhase||"checking",mode=lang+":"+phase;
+          if(mode!==lastMode){
+            var vi={checking:"Đang kiểm tra bản cập nhật…",downloading:"Đang tải bản cập nhật…",loading:"Tải dữ liệu"};
+            var en={checking:"Checking for updates…",downloading:"Downloading the update…",loading:"Loading data"};
+            var zh={checking:"正在检查更新…",downloading:"正在下载更新…",loading:"加载数据"};
+            var label=lang.startsWith("zh")?zh:lang.startsWith("en")?en:vi;
+            lastMode=mode;document.getElementById("pn-load-text").textContent=label[phase]||label.loading;
           }
-          var steps=window.__tuTienBootSteps||{},next=last;
+          var steps=window.__tuTienBootSteps||{},next=phase==="loading"?Math.max(last,2):last;
           for(var key in marks)if(steps[key]===true)next=Math.max(next,marks[key]);
           if(cover.hasAttribute("data-pn-finished")) next=100;
           if(next!==last){
