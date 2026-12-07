@@ -2336,7 +2336,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
   async function loadTenfold(tt){
     const w=tt.game.env.world,r=tt.state().run;
     if(!r||r.ketThuc||r.banDo!==w.id||!["1677-9o29bl",ASC_ATLAS_ID].includes(w.id))return null;
-    const upper=w.id===ASC_ATLAS_ID,key=upper?"tien":"pham", unmask=underLoadNotice(upper);
+    const upper=w.id===ASC_ATLAS_ID,nuiMay=!upper&&tt.state().meta?.flags?.pntt_nui_may_v1===true,key=upper?"tien":nuiMay?"nui-may-v1":"pham", unmask=underLoadNotice(upper);
     const ctl=new AbortController(), timer=setTimeout(()=>ctl.abort(),6000);
     const deadline=new Promise((_,reject)=>ctl.signal.addEventListener("abort",()=>reject(Error("Hết thời gian tải địa đồ 10×")),{once:true}));
     // Install the rejection observer before doing any asynchronous storage read.
@@ -2344,8 +2344,8 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
     const image=new Image();
     let objectURL,realmURL;
     try{
-      const paths=[key+(upper?".webp":".png"),key+".json",...(upper?["linh-ma.webp"]:[])];
-      const saved=await Promise.race([readCutFromPack(paths.map(p=>"ui/dia-do-10x/"+p)),deadline]);
+      const paths=[key+(upper||nuiMay?".webp":".png"),key+".json",...(upper?["linh-ma.webp"]:[])];
+      const saved=nuiMay?null:await Promise.race([readCutFromPack(paths.map(p=>"ui/dia-do-10x/"+p)),deadline]);
       if(ctl.signal.aborted)throw Error("Nền AI tải quá lâu.");
       if(saved?.[0]?.size)objectURL=URL.createObjectURL(saved[0]);
       const artReady=new Promise((yes,no)=>{
@@ -2376,7 +2376,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
         const [x,y,dat,flags,county,name]=row; coords.push({slot:slot.id,x,y,dat,flags,county,name:mapName(name)});
       }
       const venues=Object.fromEntries(Object.entries(raw.venues??{}).filter(([id,v])=>raw.rows[id]&&w.hasSlot(id)&&Array.isArray(v)&&Object.hasOwn(TENFOLD_VENUES,v[0])&&typeof v[1]==="string").map(([id,[kind,name]])=>[id,[kind,mapName(name)]]));
-      return {upper,tenfold:true,title:upper?"Tiên Giới":"Phàm Giới",coords,venues,water:raw.water.map(([x,y])=>({x,y})),labels:raw.labels.map(tag=>({...tag,name:mapName(tag.name)})),
+      return {upper,tenfold:true,title:upper?"Tiên Giới":nuiMay?"Quần Đảo Núi Mây":"Phàm Giới",coords,venues,water:raw.water.map(([x,y])=>({x,y})),labels:raw.labels.map(tag=>({...tag,name:mapName(tag.name)})),
         trees:raw.trees,borders:raw.borders,coast:raw.coast,box:raw.box,file:image.src,image,lowerArt,unmask,stamp:"10x/"+key+"/1",identity:ascIdentity(r)};
     }catch(e){unmask();modMapWarn(tt,e);return null;}
     finally{clearTimeout(timer);image.onload=null;image.onerror=null;if(objectURL)URL.revokeObjectURL(objectURL);if(realmURL)URL.revokeObjectURL(realmURL);}
@@ -9164,7 +9164,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
     });
     return root=>{
       const doc=root.ownerDocument;
-      let taps=0, lastTap=0, formOpen=false, feedback="", draft="";
+      let taps=0, lastTap=0, formOpen=false, feedback="", draft="", rebirthFor=null;
       const wrap=doc.createElement("section");
       wrap.style.cssText="text-align:right;margin-top:12px";
       const refresh=()=>{
@@ -9191,11 +9191,38 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
               }
             }finally{clicking=false;refresh();}
           };
+          const rebirth=make(wrap,"button","Luân hồi lại");
+          const rebirthReason=()=>canTest(true)||(typeof tt.game.giveUp==="function"?"":"Chưa thể mở Luân hồi.");
+          rebirth.type="button";rebirth.style.marginLeft="8px";
+          rebirth.disabled=clicking||!!rebirthReason();
+          rebirth.onclick=()=>{
+            const run=tt.state().run;
+            if(clicking||!isUnlocked(run)||rebirthReason())return;
+            rebirthFor=ascIdentity(run);refresh();
+            wrap.querySelector("[data-confirm-rebirth]")?.focus();
+          };
+          if(rebirthFor===ascIdentity(active)){
+            const ask=make(wrap,"div");
+            ask.setAttribute("role","group");ask.setAttribute("aria-label","Xác nhận kết thúc kiếp hiện tại");
+            make(ask,"p","Kết thúc kiếp này để luân hồi? Tiến trình của kiếp này sẽ dừng, không xoá hồ sơ.");
+            const cancel=make(ask,"button","Giữ kiếp này");
+            cancel.type="button";cancel.onclick=()=>{rebirthFor=null;refresh();};
+            const confirm=make(ask,"button","Xác nhận Luân hồi");
+            confirm.type="button";confirm.dataset.confirmRebirth="true";
+            confirm.style.marginLeft="8px";confirm.disabled=rebirth.disabled;
+            confirm.onclick=()=>{
+              const run=tt.state().run;
+              if(clicking||!isUnlocked(run)||ascIdentity(run)!==rebirthFor||rebirthReason())return;
+              clicking=true;rebirthFor=null;confirm.disabled=true;
+              try {tt.game.giveUp();if(tt.state().run?.ketThuc)tt.game.flushSave?.();}
+              finally {clicking=false;refresh();}
+            };
+          }
           const close=make(wrap,"button","Tắt test");
           close.type="button";close.style.marginLeft="8px";
           close.onclick=()=>{
             setTestUnlock(null);
-            formOpen=false;feedback="";taps=0;lastTap=0;refresh();
+            formOpen=false;feedback="";taps=0;lastTap=0;rebirthFor=null;refresh();
           };
           make(wrap,"p","Bản tester: dùng hồ sơ trình duyệt và kiếp chơi riêng. Tắt test để thử điều kiện chơi thật.");
           if(why) make(wrap,"p",why);
