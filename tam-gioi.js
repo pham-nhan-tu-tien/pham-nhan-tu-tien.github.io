@@ -9084,6 +9084,91 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
     const values=[i?.diaHinh,p?.dia_hinh,d?.dia_hinh,d?.loai].flat();
     return values.some(t=>VKT_TIGER_TERRAIN.has(t));
   }
+  // Portrait source: keep it upright on phones and letterbox on wider screens.
+  const VKT_TIGER_FILM_URL="/core/canh-gioi/"+["Cảnh tiến cấp","Gap-Ho-Vuong.mp4"].map(encodeURIComponent).join("/");
+  function tigerFilmDialog(onComplete){
+    const d=document.createElement("dialog");
+    d.dataset.vktTigerFilm="true";d.setAttribute("aria-label","Hoạt cảnh Sơn Vương");
+    d.style.cssText="position:fixed;inset:0;margin:0;padding:0;border:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;background:#000;color:#f4e5c9;overflow:hidden;";
+    const video=document.createElement("video");
+    video.playsInline=true;video.preload="auto";
+    video.setAttribute("playsinline","");
+    video.setAttribute("disablepictureinpicture","");
+    video.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;";
+    const prompt=document.createElement("div");
+    prompt.style.cssText="position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);width:min(86vw,30rem);text-align:center;padding:1rem;background:#171410e8;border-radius:.5rem;";
+    const status=document.createElement("p");status.setAttribute("role","status");
+    const start=document.createElement("button");start.type="button";start.hidden=true;
+    const fallback=document.createElement("button");fallback.type="button";fallback.hidden=true;fallback.style.marginLeft=".5rem";
+    fallback.textContent="Đọc tiếp";
+    const sound=document.createElement("button");sound.type="button";sound.textContent="Bật âm thanh";sound.hidden=true;
+    sound.style.cssText="position:absolute;z-index:1;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));";
+    prompt.append(status,start,fallback);d.append(video,prompt,sound);
+    d.addEventListener("cancel",e=>e.preventDefault());
+    const removeFade=attachCutsceneFade(video);
+    let closed=false,finished=false,failed=false,timer=0,attempt=0;
+    const clear=()=>{clearTimeout(timer);timer=0;};
+    const slow=()=>{
+      if(closed||finished||failed)return;
+      // Offer a choice without interrupting a slow but valid download.
+      status.textContent="Hoạt cảnh Sơn Vương đang tải chậm…";
+      start.textContent="Tải lại video";start.hidden=false;fallback.hidden=false;
+    };
+    const loading=()=>{
+      if(closed||finished||failed)return;
+      prompt.hidden=false;status.textContent="Đang tải hoạt cảnh Sơn Vương…";
+      start.hidden=true;fallback.hidden=true;
+      clear();timer=setTimeout(slow,25000);
+    };
+    function unavailable(){
+      if(closed||finished)return;
+      clear();attempt++;failed=true;video.pause();prompt.hidden=false;sound.hidden=true;
+      status.textContent="Chưa tải được hoạt cảnh Sơn Vương.";
+      start.textContent="Thử lại";start.hidden=false;fallback.hidden=false;
+    }
+    function complete(){
+      if(closed||finished)return;
+      clear();
+      if(onComplete()===false){
+        prompt.hidden=false;status.textContent="Đang chờ lưu tiến trình…";
+        start.hidden=true;fallback.hidden=true;timer=setTimeout(complete,350);return;
+      }
+      finished=true;
+    }
+    async function play(reset=false){
+      if(closed||finished)return;
+      failed=false;
+      if(reset){video.src=VKT_TIGER_FILM_URL;video.load();}
+      loading();
+      const token=++attempt;
+      try{await video.play();}
+      catch(err){
+        if(closed||finished||token!==attempt)return;
+        if(err?.name!=="NotAllowedError"){unavailable();return;}
+        // Safari and Chrome may require a fresh tap after the forest dialog opens.
+        clear();prompt.hidden=false;status.textContent="Bấm để xem hoạt cảnh Sơn Vương.";
+        start.textContent="Phát video";start.hidden=false;fallback.hidden=true;
+      }
+    }
+    video.addEventListener("playing",()=>{
+      if(closed||finished||failed)return;
+      clear();prompt.hidden=true;sound.hidden=!video.muted;
+    });
+    video.addEventListener("waiting",()=>{if(video.currentTime>0)loading();});
+    video.addEventListener("ended",complete);
+    video.addEventListener("error",unavailable);
+    start.onclick=()=>void play(failed||!fallback.hidden);
+    fallback.onclick=()=>{if(!fallback.hidden)complete();};
+    sound.onclick=()=>{video.muted=false;sound.hidden=true;};
+    document.body.append(d);d.showModal();
+    video.muted=true;video.src=VKT_TIGER_FILM_URL;void play();
+    return ()=>{
+      if(closed)return;
+      closed=true;clear();removeFade();
+      video.pause();video.removeAttribute("src");video.load();
+      if(d.open)d.close();d.remove();
+    };
+  }
   function installFirstForestTiger(tt,mod){
     const action=MOD+"_ho_vuong_rung_dau";
     const get=r=>r?.modData?.[MOD]?.firstForestTiger;
@@ -9096,7 +9181,8 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       if(arg?.op==="open"&&!seen(ctx.meta)&&(!before||before.stage==="armed")&&!ctx.run.active&&!ctx.run.tran&&
         !ctx.run.ketThuc&&!ctx.run.realmTrip&&vktTigerTerrain(ctx.world,arg.to))
         next={stage:"film",from:ctx.run.viTri};
-      if(arg?.op==="played"&&before?.stage==="film")next={...before,stage:"flee"};
+      if(arg?.op==="played"&&(before?.stage==="film"||before?.stage==="flee"&&!before.filmResolved))
+        next={...before,stage:"flee",filmResolved:true};
       if(arg?.op==="flee"&&before?.stage==="flee"){
         next={...before,stage:"aftermath"};
         logFx?.applyEffects?.([{log:"Ngươi chạy ra bìa rừng. Hổ Vương dừng lại ở gốc đa, không đuổi theo."}],ctx);
@@ -9138,13 +9224,25 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       };
       function queue(delay=0){if(!timer)timer=setTimeout(()=>{timer=0;sync();},delay);}
       function sync(){
-        const r=g.state.run,s=get(r),key=r&&!r.ketThuc&&held(s)?ascIdentity(r)+"|"+s.stage:null;
+        const r=g.state.run,s=get(r),film=s?.stage==="film"||s?.stage==="flee"&&!s.filmResolved;
+        const key=r&&!r.ketThuc&&held(s)?ascIdentity(r)+"|"+(film?"film":s.stage):null;
         if(["flee","aftermath","done"].includes(s?.stage))remember();
         if(present?.key===key)return;
         if(present){present.close();present=null;}
         if(!key)return;
         if(document.hidden||document.querySelector("dialog[open]")){queue(200);return;}
-        if(s.stage==="film"){step("played");return;}
+        if(film){
+          const life=ascIdentity(r);
+          const close=tigerFilmDialog(()=>{
+            const current=g.state.run,state=get(current);
+            if(ascIdentity(current)!==life||current?.ketThuc||
+              !(state?.stage==="film"||state?.stage==="flee"&&!state.filmResolved)){queue();return true;}
+            if(g.locked||g.state.saveLock)return false;
+            step("played");
+            return get(g.state.run)?.filmResolved===true;
+          });
+          present={key,close};return;
+        }
         const d=document.createElement("dialog");d.dataset.vktTigerStory=s.stage;
         const {note}=heavenPaper(d,"Qua nhầm đất Sơn Vương","vkt-hermit-paper");
         d.setAttribute("aria-label","Qua nhầm đất Sơn Vương");
