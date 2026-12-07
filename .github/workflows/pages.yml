@@ -21,36 +21,7 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Assemble web client
         shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p public/choi
-          curl --fail --silent --show-error --location --retry 3 https://github.com/HcmusKHTN/HcmusKHTN.github.io/releases/download/web-base-1/Pham_Nhan_Web_Assets.zip --output "$RUNNER_TEMP/game.zip"
-          echo "fb798868a8166f8cabcdf916f7f4dc4e303bab5b0dc404f339ddd0f2818010ef  $RUNNER_TEMP/game.zip" | sha256sum -c -
-          unzip -tq "$RUNNER_TEMP/game.zip"
-          # Keep the native renderer assets, but do not publish the retired Phàm Giới atlas.
-          unzip -q "$RUNNER_TEMP/game.zip" -x 'core/canh-gioi/ui/dia-do-10x/pham.png' 'core/canh-gioi/ui/dia-do-10x/pham.json' 'core/canh-gioi/ui/hoa-do-giam*' -d public
-          cp home.html public/index.html
-          cp home.html public/doc-lo-home.html
-          cp play.html public/choi/index.html
-          cp play.html public/choi.html
-          cp tam-gioi.js public/core/canh-gioi/main.js
-          cp game-ui.js public/assets/index-DM5DgIrd.js
-          cp cap-nhat.js public/pham-nhan-updates.js
-          if test -d web; then cp -a web/. public/; fi
-          python3 rename-brand.py public
-          if test -f cinematics-assets.sha256; then
-            curl --fail --silent --show-error --location --retry 3 https://github.com/HcmusKHTN/HcmusKHTN.github.io/releases/download/canh-tien-cap-v1/Canh_Tien_Cap_v1.zip --output "$RUNNER_TEMP/Canh_Tien_Cap_v1.zip"
-            (cd "$RUNNER_TEMP" && sha256sum -c "$GITHUB_WORKSPACE/cinematics-assets.sha256")
-            unzip -tq "$RUNNER_TEMP/Canh_Tien_Cap_v1.zip"
-            mkdir -p public/choi/media/canh-tien-cap/v1
-            unzip -qo "$RUNNER_TEMP/Canh_Tien_Cap_v1.zip" -d public/choi/media/canh-tien-cap/v1
-            sha256sum -c phi-thang-story.sha256
-            cp h-10-do-kiep-phi-thang-ngang.mp4 h-10-do-kiep-phi-thang-doc.mp4 public/choi/media/canh-tien-cap/v1/
-            test "$(find public/choi/media/canh-tien-cap/v1 -name '*.mp4' | wc -l)" -eq 80
-          fi
-          sed -i "s/index-DM5DgIrd[.]js/index-DM5DgIrd.js?rev=${GITHUB_SHA}/g" public/choi.html public/choi/index.html
-          touch public/.nojekyll
-          printf '%s\n' "${GITHUB_SHA}" > public/build-id.txt
+        run: bash scripts/build-pages.sh public
       - uses: actions/upload-pages-artifact@v4
         with:
           path: public
