@@ -25,6 +25,7 @@ cp play.html "$OUT/choi.html"
 cp tam-gioi.js "$OUT/core/canh-gioi/main.js"
 cp game-ui.js "$OUT/assets/index-DM5DgIrd.js"
 cp cap-nhat.js "$OUT/pham-nhan-updates.js"
+cp royal-trial.js "$OUT/royal-trial.js"
 if test -d web; then cp -a web/. "$OUT/"; fi
 python3 rename-brand.py "$OUT"
 if test -f cinematics-assets.sha256; then

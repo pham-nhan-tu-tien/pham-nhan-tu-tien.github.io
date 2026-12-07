@@ -4055,7 +4055,11 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
     tt.on("runStart",()=>{
       const release=window.__pnttMapHandoff?.begin();
       queueMicrotask(async()=>{
-        try{await refresh();}
+        try{
+          await refresh();
+          const world=tt.game.env.world,run=tt.state().run;
+          if(!isUpperMap(world?.id))void window.PNTTCoronation?.maybeStart({world,run});
+        }
         finally{
           if(release){
             if(tt.map)tt.map.forceFrame=true;
@@ -7182,6 +7186,22 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       if(field==="hoang_de"&&key&&playerImperialReign(ctx.run,key))return title(ctx.run);
       return orig.call(this,ctx,field,...args);
     });}catch(e){mod.log("Lập triều: không hiện được danh xưng trong lời thoại gốc.");}
+    let openingCoronation=false;
+    async function coronationThenName(identity, victory){
+      if(openingCoronation||document.querySelector("dialog[data-vkt-dynasty-name]")?.open)return;
+      const stillEligible=()=>{
+        if(tt.phase!=="ready")return false;
+        const live=tt.state().run;
+        if(live.ketThuc||live.tran||ascIdentity(live)!==identity)return false;
+        const next=imperialWinner(live,tt.game.env.world);
+        return next&&next.key===victory.key&&next.since===victory.since&&next.slot===victory.slot;
+      };
+      if(!stillEligible())return;
+      openingCoronation=true;
+      try{await window.PNTTCoronation?.play?.();}catch(_){}
+      finally{openingCoronation=false;}
+      if(stillEligible())nameThrone();
+    }
     function nameThrone(){
       const existing=document.querySelector("dialog[data-vkt-dynasty-name]");
       if(existing?.open)return;
@@ -7219,7 +7239,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
         const reign=d[VKT_IMPERIAL_KEY];
         if(reign&&playerImperialReign(r,reign.key)){notify("Ngươi đang giữ ngôi ở một triều khác.");return "khong_tick";}
         if(r.preceptor){notify("Hãy trả ấn Quốc sư trước khi đăng cơ.");return "khong_tick";}
-        if(typeof request==="string"){queueMicrotask(nameThrone);return "khong_tick";}
+        if(typeof request==="string"){const id=ascIdentity(r);queueMicrotask(()=>void coronationThenName(id,win));return "khong_tick";}
         const name=dynastyInput(request.name);
         if(!name){notify("Hãy nhập tên vương triều hợp lệ.");return "khong_tick";}
         const era=imperialEra(r.nhanVat,r), dynastyName="Triều "+name;
@@ -9986,7 +10006,10 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
           warmVktTypography();
           warmVktMapNames(tt);
           const refreshGeography=installGeographyLifecycle(tt,mod);
-          refreshGeography().catch(error=>console.warn("Địa đồ bổ sung:",error));
+          refreshGeography().then(()=>{
+            const world=tt.game.env.world,run=tt.state().run;
+            if(!isUpperMap(world?.id))void window.PNTTCoronation?.maybeStart({world,run});
+          }).catch(error=>console.warn("Địa đồ bổ sung:",error));
           upperStats.ready();
           enableNpcFloor();
           applyState(tt.state());
