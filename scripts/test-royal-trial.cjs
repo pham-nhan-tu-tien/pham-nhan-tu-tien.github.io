@@ -66,6 +66,15 @@ function createFixture() {
   const opts={world,run,play:()=>{plays++;assert.equal(d().dataset.ptPhase,"movie");assert.ok(map.hasAttribute("inert"));return false;}};
   assert.equal(await api.start({...opts,claim:()=>false}),false,"denied network doesn't mount trial");
   assert.equal(d(),null);
+  assert.equal(await api.start({...opts,guard:()=>false,claim:()=>{throw Error("stale save must not claim");}}),false);
+  let sameRun=true, release;
+  const stale=api.start({...opts,guard:()=>sameRun,claim:()=>new Promise(resolve=>{release=resolve;})});
+  await flush();
+  assert.equal(d(),null,"no overlay while awaiting eligibility");
+  assert.equal(map.hasAttribute("inert"),false);
+  sameRun=false;release(true);
+  assert.equal(await stale,false,"do not mount into a different save after awaiting the claim");
+  assert.equal(d(),null);
   const p=api.start({...opts,claim:async({signal})=>{assert.equal(signal.aborted,false);claims++;return {granted:true};}});
   const q=api.start({...opts,claim:()=>{throw Error("second claim must not be called");}});
   assert.equal(p,q,"coalesce consecutive requests before API resolves");
