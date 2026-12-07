@@ -22,7 +22,11 @@
         // Both native saves were written by newRun before this call. Verify the
         // current run on disk so a storage failure can never trigger a reload.
         try{
-          if(verified?.())queueMicrotask(()=>location.reload());
+          if(verified?.()){
+              // Keep the old canvas covered while the new document opens.
+              globalThis.__pnttMapHandoff?.begin();
+              queueMicrotask(()=>location.reload());
+            }
         }catch{}
       }
     }

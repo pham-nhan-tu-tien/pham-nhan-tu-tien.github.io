@@ -3931,7 +3931,19 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       })();
       return inFlight;
     }
-    tt.on("runStart",()=>queueMicrotask(refresh));
+    tt.on("runStart",()=>{
+      const release=window.__pnttMapHandoff?.begin();
+      queueMicrotask(async()=>{
+        try{await refresh();}
+        finally{
+          if(release){
+            if(tt.map)tt.map.forceFrame=true;
+            tt.map?.requestRender();
+            requestAnimationFrame(()=>requestAnimationFrame(release));
+          }
+        }
+      });
+    });
     return refresh;
   }
   function spatialPoints(list,step){
