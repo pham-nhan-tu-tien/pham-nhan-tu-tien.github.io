@@ -1,0 +1,108 @@
+/* Mặc Vân: one paper frame for every game surface. No layout or save changes. */
+:root {
+  --mv-paper: #fbfbf9;
+  --mv-ink: #222;
+  --mv-soft: #5b5b58;
+  --mv-line: #686864;
+  --mv-inner: #b3b3ad;
+  --mv-shade: #16161636;
+  --mv-cloud: var(--pn-ink-cloud);
+  --mv-grain: var(--pn-rice-grain);
+}
+
+/* Additional portal surfaces are mounted outside #hud by the original UI.
+   Do not skin the full-screen dimmer or the dialog that plays a cinematic. */
+:is(#hud#hud, body) :is(
+  .hud-khung, .hud-popup, .hud-encounter, .hud-noi, .ui-modal,
+  .ui-popup, .ui-side-popover-body, .ui-hover-tip, .ppl-card-pop,
+  .tran-pop, .tui-tran, .mod-pop, .mod-kit-pop, .nk-pop, .dp-quy-pop,
+  .fam-apt-pop, .qm-sheet, .qm-chore-sheet, .qm-fish-sheet, .qm-kids-sheet,
+  .qm-skip-pop, .qm-alert, .realm-alert, .hud-error-toast, .cap-nhat-toast, .fam-toast,
+  .vkt-heaven-note, [role="dialog"], [role="alertdialog"], [popover],
+  dialog
+):not(.hud-man,.lang-pick,.pn-ket-dan-film,.ui-popup-backdrop):not(dialog:has(> .vkt-heaven-note)) {
+  --goc: none;
+  --goc-mo: none;
+  --goc-tr: none;
+  --goc-bl: none;
+  --goc-br: none;
+  --giay: var(--mv-paper);
+  --muc: var(--mv-ink);
+  --muc-nhat: var(--mv-soft);
+  --chu-do: var(--mv-ink);
+  --nen-hud: var(--mv-paper);
+  --vien-hud: var(--mv-inner);
+  --vien-muc: var(--mv-line);
+  --vien-trong: var(--mv-inner);
+  --mv-art: var(--pn-start-art, none);
+  --mv-veil: linear-gradient(#fbfbf9f4 10%, #fbfbf9eb 75%, #fbfbf9de);
+  --mv-art-size: cover;
+  --mv-cloud-size: clamp(50px, 15%, 112px);
+  border-color: transparent !important;
+  border-radius: 2px !important;
+  outline: 1px solid var(--mv-inner) !important;
+  outline-offset: -5px !important;
+  box-shadow: inset 0 0 0 1px var(--mv-line), 0 8px 26px var(--mv-shade) !important;
+  color: var(--mv-ink) !important;
+  background-color: var(--mv-paper) !important;
+  background-image: var(--mv-cloud, none), var(--mv-grain, none), var(--mv-veil), var(--mv-art) !important;
+  background-position: right 11px bottom 8px, left top, center, center var(--mv-art-y, bottom) !important;
+  background-size: var(--mv-cloud-size) auto, 180px 180px, 100% 100%, var(--mv-art-size) !important;
+  background-repeat: no-repeat, repeat, no-repeat, no-repeat !important;
+}
+
+/* Keep story illustrations and artwork proportions; only their paper and frame change. */
+:is(#hud#hud, body) :is(.co-tranh, .qm-open, .hud-khung[style*="--tranh"]) {
+  --mv-art: var(--tranh, none) !important;
+  --mv-art-y: top;
+  --mv-veil: linear-gradient(#fbfbf939 0%, #fbfbf970 27%, #fbfbf9e8 65%, #fbfbf9 100%) !important;
+  --mv-art-size: 100% auto !important;
+}
+:is(#hud#hud, body) .qm-open { --mv-art-size: cover !important; }
+
+/* Explicitly retire the old bevel, corner-stamps, and duplicate prints. */
+:is(#hud#hud, body) :is(.hud-khung,.ppl-card-pop,.hud-vung-pop,.ui-popup,.tran-pop,.tui-tran)::before,
+:is(#hud#hud, body) :is(.hud-khung,.ppl-card-pop,.hud-vung-pop,.ui-popup,.tran-pop,.tui-tran)::after {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+:is(#hud#hud, body) dialog:has(> .vkt-heaven-note) {
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+:is(#hud#hud, body) :is(.vkt-heaven-note-cloud) { display: none !important; }
+:is(#hud#hud, body) .vkt-heaven-note :is(h1,h2,strong,.vkt-ascension-warning,.vkt-heaven-reason) { color: var(--mv-ink) !important; }
+:is(#hud#hud, body) .vkt-heaven-note-rule { background: linear-gradient(90deg, transparent, #858580, transparent) !important; }
+:is(#hud#hud, body) :is(.ui-side-popover-arrow) { background: var(--mv-paper) !important; border-color: var(--mv-line) !important; }
+.pn-boot-error button {
+  background: transparent var(--pn-brush) center/100% 100% no-repeat;
+  color: #fff; border: 1px solid transparent; font: inherit; cursor: pointer;
+}
+.pn-boot-error button:focus-visible { outline: 2px solid var(--mv-line); outline-offset: 2px; }
+body dialog:not(.pn-ket-dan-film)::backdrop { background: rgba(20, 20, 20, .40) !important; }
+
+/* Small transient panels retain their native footprints. */
+:is(#hud#hud, body) :is(.ui-hover-tip,.ui-popup,.hud-error-toast,.cap-nhat-toast,.fam-toast) { --mv-cloud-size: 46px !important; }
+@media (max-width: 540px) {
+  :root { --mv-shade: #1616162c; }
+  :is(#hud#hud, body) :is(.hud-khung,.ui-modal,.ui-popup,.vkt-heaven-note) {
+    outline-offset: -4px !important;
+  }
+}
+@media (forced-colors: active) {
+  .pn-boot-error button { background: ButtonFace; color: ButtonText; border-color: ButtonText; }
+  :root { --mv-paper: Canvas; --mv-ink: CanvasText; --mv-line: CanvasText; --mv-inner: CanvasText; --mv-cloud: none; --mv-grain: none; }
+  :is(#hud#hud, body) :is(
+    .hud-khung,.hud-popup,.hud-encounter,.hud-noi,.ui-modal,.ui-popup,.ui-side-popover-body,.ui-hover-tip,
+    .ppl-card-pop,.tran-pop,.tui-tran,.mod-pop,.mod-kit-pop,.nk-pop,.dp-quy-pop,.fam-apt-pop,.qm-sheet,
+    .qm-chore-sheet,.qm-fish-sheet,.qm-kids-sheet,.qm-skip-pop,.qm-alert,.realm-alert,.hud-error-toast,
+    .cap-nhat-toast,.fam-toast,.vkt-heaven-note,[role="dialog"],[role="alertdialog"],[popover],dialog
+  ):not(.hud-man,.lang-pick,.pn-ket-dan-film,.ui-popup-backdrop):not(dialog:has(> .vkt-heaven-note)) {
+    background-image: none !important;
+    border-color: CanvasText !important;
+  }
+}
