@@ -81,3 +81,24 @@
   #hud#hud .bnv .character-rate-info {color: LinkText !important}
   #hud#hud :is(button,[role=button]) .phim {color: ButtonText !important;background-color: ButtonFace !important;border-color: ButtonText !important}
 }
+
+
+/* NPC portraits in the world HUD are separate from the player's portrait
+   picker. Framing them on light paper keeps the faces visible over ink. */
+#hud .ppl-face {
+  box-sizing:border-box;background:#f7f2e7;border-color:#b8ad97;
+}
+#hud .ppl-face.is-friend {border-color:#57806b}
+#hud .ppl-face.is-foe {border-color:#a65e51}
+#hud .ppl-face > img {
+  filter:brightness(1.22) contrast(.9);object-position:center 17%;
+}
+#hud .ppl-face.is-mini {width:25px;height:25px}
+#hud .ppl-stack {flex-shrink:0;padding-inline:2px}
+#hud .ppl-stack > .ppl-face {box-shadow:0 0 0 1px #f9f3e5}
+#hud .ppl-stack > .ppl-face + .ppl-face {margin-left:-4px!important}
+@media (forced-colors:active) {
+  #hud .ppl-face {background:Canvas;border-color:CanvasText}
+  #hud .ppl-stack > .ppl-face {box-shadow:none}
+  #hud .ppl-face > img {filter:none}
+}
