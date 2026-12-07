@@ -333,7 +333,7 @@
   background-color:transparent!important;background-image:var(--pn-brush)!important;
   background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important;
   border-color:transparent!important;border-radius:4px!important;box-shadow:none!important;
-  color:#fcfbf9!important;--muc:#fcfbf9;--chu-do:#fcfbf9;
+  color:#fcfbf9!important;--muc:#fcfbf9;--muc-nhat:#fcfbf9;--chu-do:#ffb8b2;
   text-shadow:0 1px 1px #0006;
 }
 :is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info) :is(.ui-icon,.phim,.ui-item-name){color:inherit}
@@ -342,14 +342,26 @@
   outline:1px solid #4c4a43;outline-offset:1px;
 }
 :is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info):focus-visible{outline:2px solid #252523!important;outline-offset:2px}
-:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info):disabled,:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info)[aria-disabled=true]{opacity:.77}
+/* Dim the state, not the text. Disabled ink actions use an inset dashed
+   cue and keep native semantics, including the explicit gate shortfall. */
+:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info):is(:disabled,[aria-disabled=true]){
+  opacity:1!important;cursor:not-allowed;
+  outline:1px dashed #c5bdb4;outline-offset:-5px;
+}
+:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info) :is(.hud-phu:not(.canh-bao),.cong-ten,.cong-ten small,.cong-ten small span,.cong-gia,.linh-thach b){
+  color:var(--muc)!important;opacity:1!important;
+}
+:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info) :is(.hud-phu.canh-bao,.cong-ten small .cong-thieu),
+#hud#hud .hud-cong button.cong-dong:disabled .cong-gia .linh-thach b{
+  color:var(--chu-do)!important;opacity:1!important;
+}
 /* Location headers and actions keep their labels inside the solid part of the
    actual ink stroke. Leave the brush's chipped edges visible on paper. */
 #hud .hud-encounter :is(button.ppl-head,button.ppl-keeper,button.ppl-row,button.noi-nhom-gap,button.hud-noi-nhom-con,button.ui-collapse-nut,.hud-noi-cuon li button) {
   min-height:30px;padding:.29em .78em;line-height:1.32;
 }
 #hud .hud-encounter :is(button.ppl-head,button.ppl-keeper,button.ppl-row,button.noi-nhom-gap,button.hud-noi-nhom-con,button.ui-collapse-nut,.hud-noi-cuon li button) .hud-phu {
-  color:inherit;opacity:.90;
+  color:inherit;opacity:1;
 }
 #hud .hud-encounter button.noi-nhom-gap {flex-wrap:wrap;gap:4px 6px}
 #hud .hud-encounter button.noi-nhom-gap > .tom {display:inline-flex;align-items:center;gap:5px}
@@ -357,7 +369,8 @@
  #hud .lang-pick-box{--pn-cloud-size:70px}
 }
 @media(forced-colors:active){
- :is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info){background:ButtonFace!important;color:ButtonText!important;border-color:ButtonText!important;text-shadow:none}
+ :is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info){background:ButtonFace!important;color:ButtonText!important;border-color:ButtonText!important;text-shadow:none;--muc:ButtonText;--muc-nhat:ButtonText;--chu-do:ButtonText}
+ :is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info):is(:disabled,[aria-disabled=true]){outline-color:ButtonText}
 }
 </style>
 <style id="pntt-painted-opening">
