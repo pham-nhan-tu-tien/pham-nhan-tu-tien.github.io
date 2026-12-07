@@ -73,7 +73,7 @@ test("real throne name waits for cinema and rechecks original siege token",async
   const q=context.choose(3,token);run.win={...token,since:17};
   finish(true);await q;assert.equal(named,1);
 });
-test("shipped lower-realm atlas gives ascended saves a viable preview route",()=>{
+test("shipped Núi Mây map has native capitals for the tutorial",()=>{
   const path=require("node:path"),root=path.join(__dirname,"..");
   const map=JSON.parse(fs.readFileSync(path.join(root,"web/core/canh-gioi/ui/dia-do-10x/nui-may-v1.json")));
   const slots=Object.entries(map.rows).flatMap(([id,[x,y,land,,,name]])=>

@@ -3994,16 +3994,39 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
   // native newRun event is also a map entry point, not just initial boot.
   function maybeStartImperialTrial(tt){
     const world=tt.game?.env?.world,s=tt.state(),run=s.run;
-    if(!world||!run||s.saveLock||tt.game.locked)return;
-    const upper=isUpperMap(world.id);
+    if(!world||!run||s.saveLock||tt.game.locked||document.querySelector("dialog[open]"))return;
+    const map=tt.map,cam=map?.cam;
+    const view=map?.app?.canvas??document.querySelector("#map canvas");
+    if(!view||!cam?.worldToScreen||!cam?.screenToWorld||!cam?.centerOn)return;
+    const nativeMap={
+      prepareCombat(target){return window.__pnttPrepareRoyalCombat?.(tt.game,tt.state().run,target);},
+      frame(target, origin){
+        const [x,y]=cam.screenToWorld(cam.width/2,cam.height/2),scale=cam.scale;
+        const [tx,ty]=cam.worldToScreen(target.x,target.y),[ox,oy]=cam.worldToScreen(origin.x,origin.y);
+        const inView=(a,b)=>a>=76&&a<=cam.width-76&&b>=88&&b<=cam.height-108;
+        if(!inView(tx,ty)||!inView(ox,oy)){
+          const fit=Math.max(cam.minScale||.1,Math.min(scale,cam.width*.66/Math.max(1,Math.abs(target.x-origin.x)),cam.height*.60/Math.max(1,Math.abs(target.y-origin.y))));
+          cam.centerOn((target.x+origin.x)/2,(target.y+origin.y)/2,fit);
+          map.forceFrame=true;map.requestRender();
+        }
+        return ()=>{
+          if(tt.game?.env?.world!==world||tt.map!==map)return;
+          cam.centerOn(x,y,scale);map.forceFrame=true;map.requestRender();
+        };
+      },
+      project(target){
+        const [x,y]=cam.worldToScreen(target.x,target.y),r=view.getBoundingClientRect();
+        return [r.left+x*r.width/Math.max(1,cam.width),r.top+y*r.height/Math.max(1,cam.height)];
+      }
+    };
     const identity=ascIdentity(run),loc=run.viTri,date=run.nam;
     const guard=()=>{
-      if(tt.phase!=="ready"||tt.game.env.world!==world||tt.game.locked)return false;
+      if(tt.phase!=="ready"||tt.game.env.world!==world||tt.game.locked||document.querySelector("dialog[open]"))return false;
       const next=tt.state(),live=next.run;
       return !next.saveLock&&!live?.ketThuc&&!live?.tran&&!live?.active&&!live?.realmTrip&&
         live?.viTri===loc&&live?.nam===date&&ascIdentity(live)===identity;
     };
-    if(guard())void window.PNTTCoronation?.maybeStart({world,run,guard,upper});
+    if(guard())void window.PNTTCoronation?.maybeStart({world,run,guard,nativeMap});
   }
   function installGeographyLifecycle(tt,mod){
     let inFlight=null;
@@ -10107,6 +10130,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
           const refreshGeography=installGeographyLifecycle(tt,mod);
           refreshGeography().then(()=>maybeStartImperialTrial(tt)).catch(error=>console.warn("Địa đồ bổ sung:",error));
           tt.subscribe?.(()=>maybeStartImperialTrial(tt));
+          document.addEventListener("close",()=>requestAnimationFrame(()=>maybeStartImperialTrial(tt)),true);
           upperStats.ready();
           enableNpcFloor();
           applyState(tt.state());
