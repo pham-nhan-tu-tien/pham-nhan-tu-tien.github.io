@@ -7,6 +7,11 @@
   const DEFAULT_MAP = "/core/canh-gioi/ui/dia-do-10x/nui-may-v1.webp";
   const TIMEOUT = 4200;
   let session = null;
+  let keyShield = null;
+  // Registered while the standalone script is loading, before the game binds
+  // its global hotkeys. Outside the trial this returns without touching input.
+  const onKey = event => keyShield?.(event);
+  for(const type of ["keydown","keyup","keypress"])host.addEventListener?.(type,onKey,true);
 
   const folded = value => String(value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/đ/g, "d");
   const coords = row => row && Number.isFinite(row.x) && Number.isFinite(row.y);
@@ -246,9 +251,7 @@
       if (!alive) return;
       alive = false;
       if (motion) host.cancelAnimationFrame?.(motion);
-      host.removeEventListener?.("keydown",guard,true);
-      host.removeEventListener?.("keyup",guard,true);
-      host.removeEventListener?.("keypress",guard,true);
+      if(keyShield===guard)keyShield=null;
       host.removeEventListener?.("pagehide",onHide);
       if (dialog.open && typeof dialog.close === "function") dialog.close();
       dialog.remove();
@@ -258,8 +261,17 @@
     };
     const onHide = () => clear(false);
     const guard = event => {
-      // While the film is its own top-layer modal it controls its keys.
-      if (!alive || dialog.dataset.ptPhase === "movie") return;
+      if (!alive) return;
+      if (dialog.dataset.ptPhase === "movie") {
+        // Let the browser tab between the film's own controls; do not let a
+        // global map/action key run under the two nested top-layer dialogs.
+        event.stopImmediatePropagation();
+        if(event.key==="Tab")return;
+        event.preventDefault();
+        const control=event.target?.closest?.("button");
+        if((event.key==="Enter"||event.key===" ")&&control&&!control.disabled&&!dialog.contains(control)&&event.type==="keydown"&&!event.repeat)control.click();
+        return;
+      }
       if (event.key === "Tab") { event.preventDefault();event.stopImmediatePropagation();if(!button.disabled)button.focus();return; }
       if ((event.key === "Enter" || event.key === " ") && event.target === button && !button.disabled) {
         // Run the trial button once without bubbling into game-wide hotkeys.
@@ -270,9 +282,7 @@
       }
       event.preventDefault();event.stopImmediatePropagation();
     };
-    host.addEventListener?.("keydown",guard,true);
-    host.addEventListener?.("keyup",guard,true);
-    host.addEventListener?.("keypress",guard,true);
+    keyShield=guard;
     host.addEventListener?.("pagehide",onHide,{once:true});
     dialog.addEventListener("cancel",e=>e.preventDefault());
     dialog.addEventListener("close",()=>clear(false),{once:true});
@@ -364,8 +374,12 @@
     const route = routeFor(options.world,options.run,options.mapBox);
     if(!route)return Promise.resolve(false);
     const mapUrl=safeMapUrl(options.mapUrl);
+    const stillCurrent=()=>{
+      try { return typeof options.guard!=="function"||options.guard()===true; }
+      catch { return false; }
+    };
     session=(async()=>{
-      if(!(await tryClaim(options.claim)))return false;
+      if(!stillCurrent()||!(await tryClaim(options.claim))||!stillCurrent())return false;
       return openTrial(doc,route,mapUrl,play);
     })().finally(()=>{session=null;});
     return session;
