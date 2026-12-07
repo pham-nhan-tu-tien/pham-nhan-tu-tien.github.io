@@ -344,6 +344,21 @@
         font-family:"Noto Serif","Times New Roman",serif}
       #tai.xong{opacity:0;pointer-events:none;transition:opacity .42s ease-in-out}
       #tai.xong[data-pn-finished]{transition-delay:.16s}
+      /* The loading art dims to solid black while the map remains covered.
+         Both phases share a clock, so the map brightens with no black hold. */
+      #tai.xong[data-pn-map-reveal]{opacity:1;transition:none;pointer-events:auto;
+        animation:pn-map-reveal .72s linear .14s both}
+      #tai.xong[data-pn-map-reveal]::after{content:"";position:absolute;inset:0;z-index:2;
+        background:#000;pointer-events:none;animation:pn-map-black .72s linear .14s both}
+      @keyframes pn-map-black{
+        0%{opacity:0;animation-timing-function:ease-in}
+        44%,100%{opacity:1}
+      }
+      @keyframes pn-map-reveal{
+        0%,44%{opacity:1}
+        44%{animation-timing-function:ease-out}
+        100%{opacity:0}
+      }
       #tai .pn-load{width:min(430px,calc(100% - 46px));text-align:center}
       #tai .pn-load-title{margin:0 0 clamp(21px,5vw,38px);font-size:clamp(36px,9vw,66px);font-family:"Kaiti SC",STKaiti,KaiTi,"Noto Serif CJK SC","Songti SC",SimSun,serif;
         font-weight:700;line-height:1.24;letter-spacing:.11em;text-shadow:0 1px 2px #fffe}
@@ -353,7 +368,11 @@
         clip-path:inset(0 calc(100% - var(--pn-load-value)) 0 0);transition:clip-path .22s ease-out}
       #tai .pn-load-label{display:flex;justify-content:space-between;margin:7px 3px 0;font-size:.88rem;color:#494946}
       #tai output{font-variant-numeric:tabular-nums}
-      @media(prefers-reduced-motion:reduce){#tai.xong,#tai.xong[data-pn-finished],#tai .pn-load-ink{transition:none}}
+      @media(prefers-reduced-motion:reduce){
+        #tai.xong,#tai.xong[data-pn-finished],#tai .pn-load-ink{transition:none}
+        #tai.xong[data-pn-map-reveal]{animation:none;opacity:0;pointer-events:none}
+        #tai.xong[data-pn-map-reveal]::after{animation:none;display:none}
+      }
       @media(forced-colors:active){
         #tai{background:Canvas;color:CanvasText}#tai .pn-load-label{color:CanvasText}
 
@@ -410,8 +429,24 @@
             node.querySelector("output").textContent="100%";
             node.setAttribute("aria-busy","false");
           }
+          const run=window.game?.state?.run;
+          const mapReveal=!!run&&!run.ketThuc;
+          if(mapReveal)node.setAttribute("data-pn-map-reveal","");
           node.classList.add("xong");
-          cleanup=setTimeout(()=>{node.remove();if(active===node)active=null;},650);
+          const close=()=>{
+            if(active===node){clearTimeout(cleanup);cleanup=0;active=null;}
+            node.remove();
+          };
+          if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+            close();
+          }else if(mapReveal){
+            node.addEventListener("animationend",function onReveal(event){
+              if(event.target!==node||event.animationName!=="pn-map-reveal")return;
+              node.removeEventListener("animationend",onReveal);
+              close();
+            });
+            cleanup=setTimeout(close,950);
+          }else cleanup=setTimeout(close,650);
         }
         window.__pnttMapHandoff={
           get active(){return jobs>0;},
