@@ -242,7 +242,7 @@ html body #pntt-royal-trial[data-pt-native],html body #pntt-royal-trial[data-pt-
     finally { host.clearTimeout(timer); }
   }
 
-  function openTrial(doc, route, mapUrl, play, nativeMap, fight) {
+  function openTrial(doc, route, mapUrl, play, nativeMap, fight, claimOnAttack) {
     installStyle(doc);
     const priorFocus = doc.activeElement;
     const dialog = html(doc,"dialog");
@@ -511,8 +511,24 @@ html body #pntt-royal-trial[data-pt-native],html body #pntt-royal-trial[data-pt-
     yieldThrone.control.onclick=()=>{
       if(dialog.dataset.ptPhase==="succession")offerThrone(true);
     };
-    function enterNativeBattle(){
+    async function enterNativeBattle(){
       button.disabled=true;
+      if(claimOnAttack){
+        note.textContent="Đang xác nhận lượt Đăng cơ…";
+        if(!(await tryClaim(claimOnAttack))){
+          if(!alive)return;
+          // A timeout is not a denial. Re-check before offering a retry.
+          const available=await tryClaim(claimOnAttack.check);
+          if(!alive)return;
+          if(available){
+            step("battle","Hoàng thành","Chưa kết nối được. Bấm lại để vào trận.","Đánh vào Hoàng thành",enterNativeBattle);
+          }else{
+            step("choice","Chưa mở được lượt Đăng cơ","Mạng có thể đã dùng lượt ở một tab khác, hoặc máy chủ không phản hồi.","Trở về",()=>clear(false));
+          }
+          return;
+        }
+        if(!alive)return;
+      }
       dialog.dataset.ptPhase="native-battle";
       try{
         cancelBattle=fight(battleMount,won=>{
@@ -614,8 +630,15 @@ html body #pntt-royal-trial[data-pt-native],html body #pntt-royal-trial[data-pt-
         catch(error){host.console?.warn("Không chuẩn bị được trận Hoàng thành:",error);}
         if(typeof fight!=="function")return false;
       }
-      if(!(await tryClaim(options.claim))||!stillCurrent())return false;
-      return openTrial(doc,route,mapUrl,play,options.nativeMap,fight);
+      const lazy=!!fight&&typeof options.check==="function";
+      if(!(await tryClaim(lazy?options.check:options.claim))||!stillCurrent())return false;
+      let claimOnAttack;
+      if(lazy){
+        claimOnAttack=arg=>options.claim(arg);
+        claimOnAttack.check=options.check;
+      }
+      // No quota spent on startup, even if a different popup prevents mounting.
+      return openTrial(doc,route,mapUrl,play,options.nativeMap,fight,claimOnAttack);
     })().finally(()=>{session=null;});
     return session;
   }

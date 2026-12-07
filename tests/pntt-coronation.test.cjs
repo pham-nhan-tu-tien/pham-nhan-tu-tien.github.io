@@ -16,13 +16,13 @@ function fixture(orientation="landscape",rejectOnce=false,config=null,grant=fals
   };
   const document={createElement:element,querySelector:()=>elems.at(-1),body:{append(d){elems.push(d)}}};
   const context={window:{
-    PNTTRoyalTrial:{start:async ({claim})=>{claims++;return await claim()}}
+    PNTTRoyalTrial:{start:async ({check,claim})=>{if(!(await check()))return false;claims++;return await claim()}}
   },navigator:{userActivation:{isActive:false}},document,matchMedia:()=>({matches:orientation==="portrait"}),
   setTimeout:(fn,delay)=>{timers.set(++id,{fn,delay});return id},clearTimeout:(k)=>timers.delete(k),AbortSignal,URL,
   fetch:async(url,init)=>{
     if(url==="/royal-trial-config.json")return {ok:true,json:async()=>({endpoint:config})};
-    assert.equal(url.href,"https://royal-check.example/v1/claim");assert.equal(init.credentials,"omit");assert.equal(init.method,"POST");
-    assert.equal(init.body,undefined);return {ok:true,json:async()=>({granted:grant})};
+    assert.equal(url.href,"https://royal-check.example/v1/claim");assert.equal(init.credentials,"omit");assert.ok(["GET","POST"].includes(init.method));
+    assert.equal(init.body,undefined);return {ok:true,json:async()=>init.method==="GET"?{available:grant}:{granted:grant}};
   }};
   vm.runInNewContext(moduleCode,context);
   const p=context.window.PNTTCoronation;

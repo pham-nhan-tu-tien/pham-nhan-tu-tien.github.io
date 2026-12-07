@@ -4026,7 +4026,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       return !next.saveLock&&!live?.ketThuc&&!live?.tran&&!live?.active&&!live?.realmTrip&&
         live?.viTri===loc&&live?.nam===date&&ascIdentity(live)===identity;
     };
-    if(guard())void window.PNTTCoronation?.maybeStart({world,run,guard,nativeMap});
+    if(guard())void window.PNTTCoronation?.maybeStart({world,run,guard,nativeMap,retry:()=>maybeStartImperialTrial(tt)});
   }
   function installGeographyLifecycle(tt,mod){
     let inFlight=null;

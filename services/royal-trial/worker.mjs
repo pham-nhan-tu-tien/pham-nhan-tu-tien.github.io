@@ -14,8 +14,8 @@ export default {
     if(!origins.has(origin))return render({granted:false},403);
     const cors={"Access-Control-Allow-Origin":origin};
     if(request.method==="OPTIONS")return new Response(null,{status:204,headers:{
-      ...cors,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"X-PNTT-Trial","Access-Control-Max-Age":"600","Vary":"Origin"}});
-    if(request.method!=="POST"||request.headers.get("X-PNTT-Trial")!==campaign)return render({granted:false},405,cors);
+      ...cors,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"X-PNTT-Trial","Access-Control-Max-Age":"600","Vary":"Origin"}});
+    if(!["GET","POST"].includes(request.method)||request.headers.get("X-PNTT-Trial")!==campaign)return render({granted:false},405,cors);
     // Do not trust addresses from request bodies, query parameters or X-Forwarded-For.
     const ip=request.headers.get("CF-Connecting-IP")?.toLowerCase();
     if(!ip||ip.length>64||!(/^[0-9a-f:.]+$/.test(ip))||!env.CORONATION_HMAC||env.CORONATION_HMAC.length<32||!env.CLAIMS)
@@ -23,6 +23,10 @@ export default {
     try{
       const namespace=env.CORONATION_SMOKE==="1"?campaign+"-smoke":campaign;
       const fingerprint=await digest(env.CORONATION_HMAC,ip,namespace);
+      if(request.method==="GET"){
+        const used=await env.CLAIMS.prepare("SELECT 1 AS used FROM coronation_claims WHERE campaign = ? AND fingerprint = ?").bind(namespace,fingerprint).first();
+        return render({available:!used},200,cors);
+      }
       const result=await env.CLAIMS.prepare("INSERT INTO coronation_claims(campaign,fingerprint) VALUES (?,?) ON CONFLICT(campaign,fingerprint) DO NOTHING").bind(namespace,fingerprint).run();
       return render({granted:result.meta.changes===1},200,cors);
     }catch{return render({granted:false},503,cors);}

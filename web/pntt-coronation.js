@@ -71,29 +71,46 @@
 
   // Separate launch surface: no game state, storage or player data is sent.
   // When no server URL is configured, don't prompt, guess an IP or block play.
-  let trialChecked=false;
+  let trialChecked=false, checking=false, nextCheck=0, retries=0;
   const atlas="/core/canh-gioi/ui/dia-do-10x/nui-may-v1";
-  async function maybeStart({world,run,guard,nativeMap}={}){
-    if(trialChecked||!world||!run||!window.PNTTRoyalTrial?.start||!world.geoV22||run.tran||run.active||run.ketThuc||run.realmTrip)return false;
-    // No exposed capital on this realm: retain the eligibility until a map
-    // with a real capital is loaded instead of sending the player to a fake map.
+  async function maybeStart({world,run,guard,nativeMap,retry}={}){
+    if(trialChecked||checking||Date.now()<nextCheck||!world||!run||!window.PNTTRoyalTrial?.start||!world.geoV22||run.tran||run.active||run.ketThuc||run.realmTrip)return false;
     if(nativeMap&&!window.PNTTRoyalTrial.routeFor(world,run,null,true))return false;
-    trialChecked=true;
+    checking=true;
+    let passedCheck=false, networkError=false;
     try{
-      const cfg=await fetch("/royal-trial-config.json",{cache:"no-store",credentials:"same-origin",signal:AbortSignal.timeout(2000)});
-      if(!cfg.ok)return false;
+      const cfg=await fetch("/royal-trial-config.json",{cache:"no-store",credentials:"same-origin",signal:AbortSignal.timeout(3500)});
+      if(!cfg.ok){networkError=true;return false;}
       const {endpoint}=await cfg.json();
-      if(typeof endpoint!=="string"||!endpoint)return false;
+      if(typeof endpoint!=="string"||!endpoint){trialChecked=true;return false;}
       const url=new URL(endpoint);
-      if(url.protocol!=="https:"||url.username||url.password||url.pathname!=="/v1/claim"||url.search||url.hash)return false;
-      const claim=async({signal}={})=>{
+      if(url.protocol!=="https:"||url.username||url.password||url.pathname!=="/v1/claim"||url.search||url.hash){trialChecked=true;return false;}
+      const request=async(method,{signal}={})=>{
         try{
-          const response=await fetch(url,{method:"POST",headers:{"X-PNTT-Trial":"coronation-v1"},credentials:"omit",cache:"no-store",signal:signal||AbortSignal.timeout(3000)});
-          return response.ok&&(await response.json())?.granted===true;
-        }catch(_){return false;}
+          const response=await fetch(url,{method,headers:{"X-PNTT-Trial":"coronation-v1"},credentials:"omit",cache:"no-store",signal:signal||AbortSignal.timeout(3500)});
+          if(response.ok)return await response.json();
+        }catch(_){}
+        networkError=true;
+        return null;
       };
-      return await window.PNTTRoyalTrial.start({world,run,mapBox:world.geoV22?.box,nativeMap,claim,guard,mapUrl:atlas+".webp"});
-    }catch(_){return false;}
+      const check=async arg=>{
+        const reply=await request("GET",arg);
+        if(reply?.available===false)trialChecked=true;
+        if(reply?.available===true)passedCheck=true;
+        return reply?.available===true;
+      };
+      const claim=async arg=>{
+        const reply=await request("POST",arg);
+        if(typeof reply?.granted==="boolean")trialChecked=true;
+        return reply?.granted===true;
+      };
+      return await window.PNTTRoyalTrial.start({world,run,mapBox:world.geoV22?.box,nativeMap,check,claim,guard,mapUrl:atlas+".webp"});
+    }catch(_){networkError=true;return false;}
+    finally{
+      checking=false;
+      nextCheck=Date.now()+2000;
+      if(!trialChecked&&(passedCheck||networkError)&&typeof retry==="function"&&retries++<2)setTimeout(retry,2100);
+    }
   }
   window.PNTTCoronation=Object.freeze({play,maybeStart});
 })();
