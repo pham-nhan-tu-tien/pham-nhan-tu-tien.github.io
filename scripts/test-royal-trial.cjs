@@ -84,6 +84,13 @@ function createFixture(reducedMotion=true) {
   assert.equal(d().dataset.ptPhase,"map");
   assert.equal(b().textContent,"Đi đến ĐẾ ĐÔ Bích Hải");
   assert.ok(hud.hasAttribute("inert"));
+  assert.ok(doc.documentElement.hasAttribute("data-pntt-royal-lock"));
+  const hudAction=doc.createElement("button");hud.append(hudAction);
+  let outsideBlocked=0;
+  const outside={target:hudAction,preventDefault(){outsideBlocked++},stopImmediatePropagation(){outsideBlocked++}};
+  for(const type of ["pointerdown","click","touchstart","wheel"])events.get(type)(outside);
+  assert.equal(outsideBlocked,8,"all input to the ordinary HUD must be blocked");
+  events.get("click")({...outside,target:b()});assert.equal(outsideBlocked,8);
   assert.equal(d().find(e=>e.attributes.get("class")==="trial-line").tagName,"path");
   assert.equal(d().find(e=>e.className==="trial-action").tagName,"button");
   b().click();assert.equal(d().dataset.ptPhase,"walking");await advance();
@@ -99,6 +106,8 @@ function createFixture(reducedMotion=true) {
   assert.equal(await p,true);
   assert.equal(d(),null);
   assert.ok(!map.hasAttribute("inert")&&!hud.hasAttribute("inert"));
+  assert.ok(!doc.documentElement.hasAttribute("data-pntt-royal-lock"));
+  events.get("click")(outside);assert.equal(outsideBlocked,8,"normal HUD input returns after the trial");
   assert.equal(doc.activeElement,prior);
   assert.equal(JSON.stringify(run),before,"exact original save object unchanged");
 

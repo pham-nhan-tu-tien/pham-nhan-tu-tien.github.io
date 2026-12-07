@@ -8,11 +8,14 @@
   const TIMEOUT = 4200;
   const POST_FILM = Object.freeze({black:650, textFade:3300, hold:15000, mapFade:3500});
   let session = null;
-  let keyShield = null;
+  let keyShield = null, pointerShield = null;
   // Registered while the standalone script is loading, before the game binds
   // its global hotkeys. Outside the trial this returns without touching input.
   const onKey = event => keyShield?.(event);
   for(const type of ["keydown","keyup","keypress"])host.addEventListener?.(type,onKey,true);
+  const onPointer=event=>pointerShield?.(event);
+  for(const type of ["pointerdown","pointerup","mousedown","mouseup","touchstart","touchend","click","dblclick","contextmenu","wheel"])
+    host.addEventListener?.(type,onPointer,{capture:true,passive:false});
 
   const folded = value => String(value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/đ/g, "d");
   const coords = row => row && Number.isFinite(row.x) && Number.isFinite(row.y);
@@ -78,6 +81,8 @@
     css.textContent = `
 #pntt-royal-trial{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;overflow:hidden;background:#181f25;color:#f4eee4;font-family:Georgia,'Times New Roman',serif;z-index:2147483629;isolation:isolate}
 #pntt-royal-trial::backdrop{background:#08090b}
+html[data-pntt-royal-lock] :is(#hud,#map,#pn-map-parchment),
+html[data-pntt-royal-lock] :is(#hud,#map,#pn-map-parchment) *{pointer-events:none!important}
 #pntt-royal-trial:not([open]){display:none}
 #pntt-royal-trial button{font:inherit;line-height:1.2;cursor:pointer}
 #pntt-royal-trial button:focus-visible{outline:2px solid #faf3d5;outline-offset:4px}
@@ -357,6 +362,7 @@ html body #pntt-royal-trial[data-pt-native],html body #pntt-royal-trial[data-pt-
     // The overlay belongs entirely to this document, not to either save slot.
     // Native modal inertness also prevents mouse, touch and focus leakage.
     const muted = [];
+    doc.documentElement.setAttribute("data-pntt-royal-lock","");
     for (const id of ["map","hud","pn-map-parchment"]) {
       const el = doc.getElementById(id);
       if (el && !el.hasAttribute("inert")) { el.setAttribute("inert","");muted.push(el); }
@@ -389,6 +395,8 @@ html body #pntt-royal-trial[data-pt-native],html body #pntt-royal-trial[data-pt-
       cancelVisiblePause?.();
       resetCamera();
       if(keyShield===guard)keyShield=null;
+      if(pointerShield===shieldOutside)pointerShield=null;
+      doc.documentElement.removeAttribute("data-pntt-royal-lock");
       host.removeEventListener?.("pagehide",onHide);
       if (dialog.open && typeof dialog.close === "function") dialog.close();
       dialog.remove();
@@ -461,7 +469,14 @@ html body #pntt-royal-trial[data-pt-native],html body #pntt-royal-trial[data-pt-
       }
       event.preventDefault();event.stopImmediatePropagation();
     };
+    function shieldOutside(event){
+      if(!alive||dialog.contains(event.target))return;
+      // The movie is the only other top-layer UI the player may interact with.
+      if(dialog.dataset.ptPhase==="movie"&&event.target?.closest?.("dialog.pntt-coronation[open]"))return;
+      event.preventDefault();event.stopImmediatePropagation();
+    }
     keyShield=guard;
+    pointerShield=shieldOutside;
     host.addEventListener?.("pagehide",onHide,{once:true});
     // Inertness covers native game controls; the capture shield adds a
     // deterministic click gate even for other elements inside the dialog.
