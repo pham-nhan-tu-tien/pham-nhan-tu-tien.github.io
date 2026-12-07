@@ -1,4 +1,5 @@
 globalThis.phamNhanCapNhat = [
+ {"id":"pham-nhan-mo-dau-02621","ngay":"2026-12-07","tieu":"Mở game thẳng vào màn thủy mặc","noiDung":["Bỏ trang bấm vào game trung gian.","Màn chọn ngôn ngữ, màn chờ và lời mở đầu dùng nền Quần đảo Núi Mây cùng vệt mực đen.","Bỏ công tắc riêng; giữ mục chọn chân dung nhân vật. Không đổi bản đồ đang chơi hay bản lưu."]},
  {"id":"pham-nhan-khung-may-net-muc-02620","ngay":"2026-12-07","tieu":"Khung nét mây, nút vệt mực","noiDung":["Các nút giao diện dùng nền vệt mực ngang; các khung và popup dùng viền mảnh và nét mây bên trong.","Tranh núi mây phủ nhẹ các mảng nền trống. Bản đồ và tranh minh họa giữ màu gốc.","Không đổi luật chơi hay bản lưu."]},
  {"id":"pham-nhan-nen-mo-dau-02619","ngay":"2026-12-07","tieu":"Khôi phục màu gốc, đổi nền màn đầu","noiDung":["Bản đồ và giao diện chính trở lại tông màu trước bản trắng đen.","Màn Chọn ngôn ngữ và Khởi đầu dùng nền núi mây thủy mặc. Khung Chọn ngôn ngữ có viền mực và họa tiết mây bên trong.","Không thay đổi điểm bản đồ, luật chơi hay dữ liệu lưu."]},
  {"id":"pham-nhan-mac-van-02618","ngay":"2026-12-07","tieu":"Giao diện thủy mặc trắng đen","noiDung":["Đổi tông chính của bản đồ và giao diện Phàm Nhân Tu Tiên sang trắng đen.","Khung thông tin có viền mực và nét mây nằm bên trong, không che chữ hoặc nút.","Không đổi bản đồ, luật chơi hay dữ liệu lưu."]},
@@ -21,7 +22,7 @@ globalThis.phamNhanCapNhat = [
   {"id":"pham-nhan-gap-ho-vuong-02601","ngay":"2026-12-06","tieu":"Qua nhầm đất Sơn Vương","noiDung":["Lần đầu gặp Hổ Vương ở rừng sẽ có hoạt cảnh, kể cả với kiếp đang chơi. Xem rồi thì luân hồi cũng không gặp lại.","Game dừng để chiếu hoạt cảnh. Ngươi chỉ có thể chạy lui, không thể giao đấu."]},
   {"id":"pham-nhan-canh-truyen-be-quan-02599","ngay":"2026-12-06","tieu":"Khung truyện và nhiệm vụ tông môn","noiDung":["Đưa khung truyện ra giữa màn hình.","Tin đồn và Bù nhìn đi đêm có diễn biến riêng; bỏ các bước hỏi lại chung chung.","Điện nhiệm vụ không còn phụ thuộc nhân vật phụ ngẫu nhiên."]},
   {"id":"pham-nhan-phong-ngoa-di-lai-02599","ngay":"2026-12-06","tieu":"Quà tân thủ và đi đường nhanh hơn","noiDung":["Phàm Nhân bắt đầu kiếp mới nhận một đôi Truy Phong Ngoa.","Đi giữa các điểm trên bản đồ chỉ mất ¼ thời gian gốc.","Bảo hộ tân thủ chấm dứt khi đủ 10 năm hoặc chính thức vào tông môn.","Phàm Nhân chỉ đấu Quái nhỏ và chắc thắng; Điện nhiệm vụ ưu tiên đúng loại quái này.","Đồ rơi hiếm hơn ở mọi cảnh giới, kể cả nguyên liệu. Công pháp và pháp khí hiếm hơn nữa."]},
-  {"id":"pham-nhan-niem-hieu-tao-hinh-02598","ngay":"2026-12-06","tieu":"Niên hiệu, nhiệm vụ và tạo hình","noiDung":["Ô năm hiện theo niên hiệu Phàm Giới.","Điện nhiệm vụ ưu tiên 3 dưới cảnh, 2 đồng cảnh, 1 trên cảnh.","Họa Đồ Giám chỉ giữ tạo hình nhân vật chính."]},
+  {"id":"pham-nhan-niem-hieu-tao-hinh-02598","ngay":"2026-12-06","tieu":"Niên hiệu, nhiệm vụ và tạo hình","noiDung":["Ô năm hiện theo niên hiệu Phàm Giới.","Điện nhiệm vụ ưu tiên 3 dưới cảnh, 2 đồng cảnh, 1 trên cảnh.","Giữ chức năng chọn chân dung nhân vật chính."]},
   {"id":"pham-nhan-khoi-phuc-02597","ngay":"2026-12-06","tieu":"Khôi phục lưới kinh mạch","noiDung":["Bỏ bố cục hai cột, dùng lại lưới kinh mạch và thao tác xếp đồ như trước."]},
   {"id":"pham-nhan-bao-ho-02594","ngay":"2026-12-06","tieu":"Chuyển cảnh Bảo hộ tân thủ","noiDung":["Thông báo mở và đóng nhẹ hơn. Không đổi nội dung bảo hộ.","Tán công mở đúng điều kiện Luyện Khí, hiển thị lý do khi bị khóa.","Chọn tốc độ phát trận từng mức ×1 đến ×10."]},
   {"id":"pham-nhan-giao-dien-02593","ngay":"2026-12-06","tieu":"Giao diện xanh ngọc","noiDung":["Đổi màu nền, nút và khung popup. Hai nút Nhập định và Thôi cùng kích cỡ.","Giữ nguyên bản đồ, cách chơi và dữ liệu lưu."]},
@@ -59,10 +60,10 @@ globalThis.phamNhanCapNhat = [
   {
     "id": "pham-nhan-20261206121452860258",
     "ngay": "2026-12-06",
-    "tieu": "Tam Giới và Họa Đồ Giám",
+    "tieu": "Tam Giới và chân dung nhân vật",
     "noiDung": [
       "Tam Giới 0.25.78 có sẵn trong game, không cần cài mod.",
-      "Họa Đồ Giám mặc định bật; có thể tắt ở trang vào game.",
+      "Có thể đổi chân dung trong mục Tạo hình nhân vật.",
       "Cân lại giá tàn quyển Huyền phẩm và giới hạn dùng đan.",
       "Video đột phá lỗi sẽ chuyển về hoạt cảnh gốc."
     ]

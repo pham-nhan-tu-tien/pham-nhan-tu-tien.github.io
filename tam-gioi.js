@@ -9276,9 +9276,8 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
   { id: 'yt_xa_nu', gender: 'nu', label: 'Thanh Xà Yêu Nữ' },
   { id: 'yt_phuong_nu', gender: 'nu', label: 'Phượng Hoàng Yêu Hậu' },
   ];
-  // Chỉ dùng tranh tạo hình nhân vật chính từ Họa Đồ Giám v1.0.2 — Thái Bình Dương.
-  function installHoaDoGiam(tt,mod){
-    try{if(localStorage.getItem("pham-nhan:hoa-do-giam")==="off")return ()=>{};}catch(_){}
+  // Tranh chân dung nhân vật chính: Thái Bình Dương.
+  function installMainPortraits(tt,mod){
     if(tt.mods?.some(x=>x.id==="van_kiep_hoa_do_giam"&&!x.crashed&&!x.disabled))return ()=>{};
     const urls=new Map(), savedSrc=new WeakMap();
     const path=(kind,id)=>"ui/hero_"+kind+"/"+id+".webp";
@@ -9307,11 +9306,8 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       }
     }
     function repaint(){
-      const id=selected(), current=run(), body=id?urls.get(path("body",id)):null, avatar=id?urls.get(path("avatar",id)):null;
+      const id=selected(), body=id?urls.get(path("body",id)):null;
       for(const im of document.querySelectorAll("#hud .bnv-giua img.km-nguoi"))applyImage(im,body);
-      const ownBattle=current?.tran&&!current.tran.spectate;
-      for(const im of document.querySelectorAll('#hud .san-nguoi.kind-self[data-ma="ta"] .san-anh img'))applyImage(im,ownBattle?body:null);
-      for(const im of document.querySelectorAll('#hud .luot-anh.side-ta[data-ma="ta"] .luot-vong img'))applyImage(im,ownBattle?avatar:null);
     }
     function schedule(){
       if(queued)return;
@@ -9340,7 +9336,6 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       mod.ui.addPanel({
         id:"tao_nhan_vat_panel",title:"Tạo hình nhân vật",
         mount(el){
-          const note=document.createElement("p");note.className="hud-phu";note.textContent="Họa Đồ Giám · Tranh của Thái Bình Dương. Chỉ đổi hình nhân vật chính.";
           const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(82px,100%),1fr));gap:6px";
           const buttons=new Map();
           const update=()=>{const id=selected();for(const [key,b] of buttons)b.setAttribute("aria-pressed",String(id===key));};
@@ -9361,7 +9356,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
             const title=document.createElement("span");title.textContent=h.label;
             btn.append(img,title);btn.onclick=()=>choose(h.id);buttons.set(h.id,btn);grid.append(btn);
           }
-          el.append(note,reset,grid);update();
+          el.append(reset,grid);update();
         }
       });
       tt.subscribe(schedule);
@@ -9382,7 +9377,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
         mod.log("Không tìm thấy thang cảnh giới của gói này. Thử chỉ bật một mod thêm cảnh giới.");
         return;
       }
-      const hoaDoReady=installHoaDoGiam(tt,mod);
+      const mainPortraitsReady=installMainPortraits(tt,mod);
       const mortalBoot=!isUpperMap(ascPeek(tt,localStorage)?.banDo);
       if(mortalBoot)configureLatePillBalance(tt,mod);
       if(VKT_ENABLE_ITEM_REWORK&&!mortalBoot)mod.setBalance({"cultivation.DUOC_KHANG_GOC":0.55,"cultivation.SO_DAN_BE_QUAN":1});
@@ -9651,7 +9646,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
             document.querySelector("[data-dia-do-mount]")?.remove();
             console.warn("Tính năng bổ sung chưa nạp được:",error);
           });
-          Promise.resolve(hoaDoReady()).catch(err=>console.warn("Họa Đồ Giám chưa nạp được ảnh:",err));
+          Promise.resolve(mainPortraitsReady()).catch(err=>console.warn("Chưa nạp được chân dung:",err));
           startingEra();
           imperialReady?.();
           playbackReady?.();          storyReady?.();

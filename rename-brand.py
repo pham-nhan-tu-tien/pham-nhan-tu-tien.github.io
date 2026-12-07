@@ -9,6 +9,9 @@ old=re.compile(r"Vạn[ \t]+kiếp[ \t]+tu[ \t]+tiên", re.IGNORECASE)
 title="Phàm Nhân Tu Tiên"
 exts={".html",".js",".mjs",".json",".yaml",".yml",".md",".txt",".webmanifest",".svg",".css"}
 total=0
+# Old landing checkbox script is unused; portrait pack paths are intentionally unchanged.
+(root/"pham-nhan-visual-options.js").unlink(missing_ok=True)
+portrait_title = re.compile(r"(?:Vạn Kiếp[ \t]+)?Họa[ \t]+Đồ[ \t]+Giám", re.IGNORECASE)
 for p in root.rglob("*"):
     if not p.is_file() or p.suffix.lower() not in exts: continue
     s=p.read_text(encoding="utf-8")
@@ -16,6 +19,7 @@ for p in root.rglob("*"):
     if p.name=="ung-ho-thanh-bien.html":
         s=re.sub(r"Khoản này không gửi cho tác giả "+old.pattern+r"\.", "Khoản này gửi trực tiếp cho Thanh Biên.", s, flags=re.IGNORECASE)
     s,n=old.subn(title,s)
+    s=portrait_title.sub("tranh chân dung nhân vật",s)
     if p.suffix==".webmanifest":
         s=re.sub(r'("short_name"\s*:\s*")Vạn Kiếp(")',r'\1Phàm Nhân\2',s)
     if p.name.startswith(("content-zh-","content-en-")):
