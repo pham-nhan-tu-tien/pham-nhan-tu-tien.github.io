@@ -22,6 +22,7 @@ function fixture(orientation="landscape",rejectOnce=false,config=null,grant=fals
   fetch:async(url,init)=>{
     if(url==="/royal-trial-config.json")return {ok:true,json:async()=>({endpoint:config})};
     assert.equal(url.href,"https://royal-check.example/v1/claim");assert.equal(init.credentials,"omit");assert.ok(["GET","POST"].includes(init.method));
+    assert.equal(init.headers["X-PNTT-Trial"],init.method==="GET"?"coronation-v1":"coronation-finished-v1");
     assert.equal(init.body,undefined);return {ok:true,json:async()=>init.method==="GET"?{available:grant}:{granted:grant}};
   }};
   vm.runInNewContext(moduleCode,context);

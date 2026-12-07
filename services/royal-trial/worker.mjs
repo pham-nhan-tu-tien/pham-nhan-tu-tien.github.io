@@ -15,7 +15,9 @@ export default {
     const cors={"Access-Control-Allow-Origin":origin};
     if(request.method==="OPTIONS")return new Response(null,{status:204,headers:{
       ...cors,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"X-PNTT-Trial","Access-Control-Max-Age":"600","Vary":"Origin"}});
-    if(!["GET","POST"].includes(request.method)||request.headers.get("X-PNTT-Trial")!==campaign)return render({granted:false},405,cors);
+    const proof=request.headers.get("X-PNTT-Trial");
+    if(request.method==="GET"?proof!==campaign:request.method!=="POST"||proof!=="coronation-finished-v1")
+      return render({granted:false},405,cors);
     // Do not trust addresses from request bodies, query parameters or X-Forwarded-For.
     const ip=request.headers.get("CF-Connecting-IP")?.toLowerCase();
     if(!ip||ip.length>64||!(/^[0-9a-f:.]+$/.test(ip))||!env.CORONATION_HMAC||env.CORONATION_HMAC.length<32||!env.CLAIMS)

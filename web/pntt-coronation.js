@@ -87,7 +87,7 @@
       if(url.protocol!=="https:"||url.username||url.password||url.pathname!=="/v1/claim"||url.search||url.hash){trialChecked=true;return false;}
       const request=async(method,{signal}={})=>{
         try{
-          const response=await fetch(url,{method,headers:{"X-PNTT-Trial":"coronation-v1"},credentials:"omit",cache:"no-store",signal:signal||AbortSignal.timeout(3500)});
+          const response=await fetch(url,{method,headers:{"X-PNTT-Trial":method==="GET"?"coronation-v1":"coronation-finished-v1"},credentials:"omit",cache:"no-store",signal:signal||AbortSignal.timeout(3500)});
           if(response.ok)return await response.json();
         }catch(_){}
         networkError=true;

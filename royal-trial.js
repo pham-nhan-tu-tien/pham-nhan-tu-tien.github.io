@@ -242,7 +242,7 @@ html body #pntt-royal-trial[data-pt-native],html body #pntt-royal-trial[data-pt-
     finally { host.clearTimeout(timer); }
   }
 
-  function openTrial(doc, route, mapUrl, play, nativeMap, fight, claimOnAttack) {
+  function openTrial(doc, route, mapUrl, play, nativeMap, fight, claimOnFinish) {
     installStyle(doc);
     const priorFocus = doc.activeElement;
     const dialog = html(doc,"dialog");
@@ -361,7 +361,7 @@ html body #pntt-royal-trial[data-pt-native],html body #pntt-royal-trial[data-pt-
       const el = doc.getElementById(id);
       if (el && !el.hasAttribute("inert")) { el.setAttribute("inert","");muted.push(el); }
     }
-    let alive = true, motion = 0, settle, pinnedFrame=0, restoreView, cancelBattle;
+    let alive = true, motion = 0, settle, pinnedFrame=0, restoreView, cancelBattle, cancelVisiblePause;
     const isSuccession=()=>dialog.dataset.ptPhase==="succession"||dialog.dataset.ptPhase==="succession-plea";
     const activeControls=()=>isSuccession()?(yieldThrone.row.hidden?[enthrone.control]:[enthrone.control,yieldThrone.control]):
       [nativeMap&&dialog.dataset.ptPhase==="map"?target:nativeMap&&dialog.dataset.ptPhase==="city"?cityButton:button];
@@ -386,6 +386,7 @@ html body #pntt-royal-trial[data-pt-native],html body #pntt-royal-trial[data-pt-
       if (motion) host.cancelAnimationFrame?.(motion);
       if(pinnedFrame)host.cancelAnimationFrame?.(pinnedFrame);
       cancelBattle?.();
+      cancelVisiblePause?.();
       resetCamera();
       if(keyShield===guard)keyShield=null;
       host.removeEventListener?.("pagehide",onHide);
@@ -399,6 +400,31 @@ html body #pntt-royal-trial[data-pt-native],html body #pntt-royal-trial[data-pt-
       const restore=restoreView;
       restoreView=undefined;
       restore?.();
+    }
+    function pauseWhileVisible(ms){
+      if(!doc.addEventListener)return pause(ms);
+      return new Promise(resolve=>{
+        let remaining=ms,timer,started;
+        const now=()=>host.performance?.now?.()??Date.now();
+        const finish=()=>{
+          host.clearTimeout(timer);
+          doc.removeEventListener("visibilitychange",sync);
+          if(cancelVisiblePause===finish)cancelVisiblePause=undefined;
+          resolve();
+        };
+        const sync=()=>{
+          if(timer!==undefined){
+            host.clearTimeout(timer);timer=undefined;
+            remaining=Math.max(0,remaining-(now()-started));
+          }
+          if(doc.hidden)return;
+          started=now();
+          timer=host.setTimeout(()=>doc.hidden?sync():finish(),remaining);
+        };
+        cancelVisiblePause=finish;
+        doc.addEventListener("visibilitychange",sync);
+        sync();
+      });
     }
     const onHide = () => clear(false);
     const guard = event => {
@@ -511,24 +537,8 @@ html body #pntt-royal-trial[data-pt-native],html body #pntt-royal-trial[data-pt-
     yieldThrone.control.onclick=()=>{
       if(dialog.dataset.ptPhase==="succession")offerThrone(true);
     };
-    async function enterNativeBattle(){
+    function enterNativeBattle(){
       button.disabled=true;
-      if(claimOnAttack){
-        note.textContent="Đang xác nhận lượt Đăng cơ…";
-        if(!(await tryClaim(claimOnAttack))){
-          if(!alive)return;
-          // A timeout is not a denial. Re-check before offering a retry.
-          const available=await tryClaim(claimOnAttack.check);
-          if(!alive)return;
-          if(available){
-            step("battle","Hoàng thành","Chưa kết nối được. Bấm lại để vào trận.","Đánh vào Hoàng thành",enterNativeBattle);
-          }else{
-            step("choice","Chưa mở được lượt Đăng cơ","Mạng có thể đã dùng lượt ở một tab khác, hoặc máy chủ không phản hồi.","Trở về",()=>clear(false));
-          }
-          return;
-        }
-        if(!alive)return;
-      }
       dialog.dataset.ptPhase="native-battle";
       try{
         cancelBattle=fight(battleMount,won=>{
@@ -573,23 +583,25 @@ html body #pntt-royal-trial[data-pt-native],html body #pntt-royal-trial[data-pt-
       try { await play(); } catch { /* The trial phrase still plays when media is unavailable. */ }
       if(!alive)return;
       dialog.dataset.ptPhase="reveal";
-      await pause(fullTime(POST_FILM.black,150));
+      await pauseWhileVisible(fullTime(POST_FILM.black,150));
       if(!alive)return;
       words.removeAttribute("aria-hidden");
       dialog.setAttribute("data-pt-words","");
       // Hold at full opacity for 15 s, not counting the fade-in.
-      await pause(fullTime(POST_FILM.textFade,40)+POST_FILM.hold);
+      await pauseWhileVisible(fullTime(POST_FILM.textFade,40)+POST_FILM.hold);
       if(!alive)return;
       dialog.removeAttribute("data-pt-words");
       words.setAttribute("aria-hidden","true");
-      await pause(fullTime(POST_FILM.textFade,40)+60);
+      await pauseWhileVisible(fullTime(POST_FILM.textFade,40)+60);
       if(!alive)return;
       // Restore the saved map camera while still black. The trial never
       // changes save data; fade back to the original view, not a reset.
       resetCamera();
       dialog.dataset.ptPhase="return";
+      // Only completed viewing qualifies, even if the battle was won earlier.
+      const recorded=claimOnFinish?tryClaim(claimOnFinish):Promise.resolve(true);
       await pause(fullTime(POST_FILM.mapFade,40)+60);
-      clear(true);
+      clear(await recorded);
     }
 
     try {
@@ -632,13 +644,9 @@ html body #pntt-royal-trial[data-pt-native],html body #pntt-royal-trial[data-pt-
       }
       const lazy=!!fight&&typeof options.check==="function";
       if(!(await tryClaim(lazy?options.check:options.claim))||!stillCurrent())return false;
-      let claimOnAttack;
-      if(lazy){
-        claimOnAttack=arg=>options.claim(arg);
-        claimOnAttack.check=options.check;
-      }
-      // No quota spent on startup, even if a different popup prevents mounting.
-      return openTrial(doc,route,mapUrl,play,options.nativeMap,fight,claimOnAttack);
+      // The read-only check cannot spend a turn. Only crown() after the
+      // entire ending text sends the completion record.
+      return openTrial(doc,route,mapUrl,play,options.nativeMap,fight,lazy?options.claim:undefined);
     })().finally(()=>{session=null;});
     return session;
   }

@@ -10,7 +10,7 @@ const env={CORONATION_HMAC:"fixture_secret_not_for_production_abcd1234",CLAIMS:{
   prepare(sql){return{bind(...args){return{async run(){return{meta:db.prepare(sql).run(...args)}},async first(){return db.prepare(sql).get(...args)??null}}}}}
 }};
 const req=(origin=sites[0],ip="192.0.2.23",headers={},method="POST")=>new Request("https://example.workers.dev/v1/claim",{method,headers:{
-  Origin:origin,...(ip?{"CF-Connecting-IP":ip}:{}),"X-PNTT-Trial":"coronation-v1",...headers}});
+  Origin:origin,...(ip?{"CF-Connecting-IP":ip}:{}),"X-PNTT-Trial":method==="POST"?"coronation-finished-v1":"coronation-v1",...headers}});
 test("one network gets one claim across both domains; concurrent claims atomic",async()=>{
   const out=await Promise.all([sites[0],sites[1],sites[0]].map(origin=>worker.fetch(req(origin),env)));
   assert.equal((await Promise.all(out.map(res=>res.json()))).filter(x=>x.granted).length,1);
@@ -36,6 +36,8 @@ test("checking an unused network never spends its attempt",async()=>{
   const read=origin=>worker.fetch(req(origin,ip,{},"GET"),env).then(r=>r.json());
   assert.deepEqual(await read(sites[0]),{available:true});
   assert.deepEqual(await read(sites[1]),{available:true});
+  assert.equal((await worker.fetch(req(sites[0],ip,{"X-PNTT-Trial":"coronation-v1"}),env)).status,405);
+  assert.deepEqual(await read(sites[0]),{available:true});
   assert.equal(db.prepare("SELECT count(*) AS n FROM coronation_claims").get().n,2);
   assert.deepEqual(await worker.fetch(req(sites[0],ip),env).then(r=>r.json()),{granted:true});
   assert.deepEqual(await read(sites[1]),{available:false});

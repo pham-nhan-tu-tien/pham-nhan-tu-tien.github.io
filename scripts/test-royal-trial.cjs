@@ -228,28 +228,55 @@ function createFixture(reducedMotion=true) {
     assert.equal(await launch,win);assert.equal(films,win?1:0);
     assert.equal(cancelled,0);assert.equal(restored,1);assert.ok(!native.map.hasAttribute("inert"));assert.equal(JSON.stringify(run),before);
   }
-  const delayed=createFixture();
-  let available=0, spent=0, allowed=true, fightStarted=0;
-  const delayedOpts={world,run,play:()=>true,guard:()=>allowed,
-    nativeMap:{frame(){},project:()=>[344,252],prepareCombat(){return ()=>{fightStarted++;return ()=>{}}}},
-    check:()=>{available++;return true},claim:()=>{spent++;return true}};
-  const blockedAfterCheck=delayed.api.start(delayedOpts);
-  allowed=false;await delayed.flush();
-  assert.equal(await blockedAfterCheck,false);assert.equal(available,1);assert.equal(spent,0);
-  allowed=true;
-  const deferred=delayed.api.start(delayedOpts);
-  await delayed.flush();
-  assert.equal(delayed.d().dataset.ptPhase,"map");assert.equal(spent,0,"merely opening the popup must not use the network slot");
-  delayed.d().find(e=>e.className==="trial-capital").click();
-  await delayed.advance();
-  delayed.d().find(e=>e.className?.includes("trial-palace-entry")).click();
-  assert.equal(spent,0,"opening the palace also must not use the slot");
-  delayed.b().click();
-  await delayed.flush();
-  assert.equal(spent,1);assert.equal(fightStarted,1);
-  assert.equal(delayed.d().dataset.ptPhase,"native-battle");
-  delayed.events.get("pagehide")();
-  assert.equal(await deferred,false);
+  for(const phaseOfExit of ["battle","loss","movie","phrase","completed"]){
+    const delayed=createFixture();
+    let available=0, spent=0, allowed=true, fightStarted=0, battleEnd, filmEnd;
+    const delayedOpts={world,run,play:()=>new Promise(resolve=>{filmEnd=resolve}),guard:()=>allowed,
+      nativeMap:{frame(){},project:()=>[344,252],prepareCombat(){return (_mount,done)=>{fightStarted++;battleEnd=done;return ()=>{}}}},
+      check:()=>{available++;return true},claim:()=>{spent++;return true}};
+    const blockedAfterCheck=delayed.api.start(delayedOpts);
+    allowed=false;await delayed.flush();
+    assert.equal(await blockedAfterCheck,false);assert.equal(available,1);assert.equal(spent,0);
+    allowed=true;
+    const deferred=delayed.api.start(delayedOpts);
+    await delayed.flush();
+    assert.equal(delayed.d().dataset.ptPhase,"map");assert.equal(spent,0);
+    delayed.d().find(e=>e.className==="trial-capital").click();
+    await delayed.advance();
+    delayed.d().find(e=>e.className?.includes("trial-palace-entry")).click();
+    assert.equal(spent,0);
+    delayed.b().click();
+    await delayed.flush();
+    assert.equal(fightStarted,1);assert.equal(spent,0);
+    if(phaseOfExit==="battle"){
+      delayed.events.get("pagehide")();
+    }else if(phaseOfExit==="loss"){
+      battleEnd(false);delayed.b().click();
+    }else{
+      battleEnd(true);
+      delayed.d().find(e=>e.className==="trial-enthrone").click();
+      assert.equal(delayed.d().dataset.ptPhase,"movie");assert.equal(spent,0);
+      if(phaseOfExit==="movie"){
+        delayed.events.get("pagehide")();
+      }else{
+        filmEnd(true);await delayed.flush();
+        assert.equal(spent,0,"the video alone cannot count as completing the trial");
+        await delayed.advance(); // fade-in starts
+        assert.equal(delayed.d().hasAttribute("data-pt-words"),true);
+        if(phaseOfExit==="phrase")delayed.events.get("pagehide")();
+        else{
+          await delayed.advance(); // words still fading away
+          assert.equal(spent,0);
+          await delayed.advance(); // end of words
+          assert.equal(spent,1);
+          assert.equal(delayed.d().dataset.ptPhase,"return");
+          await delayed.advance();
+        }
+      }
+    }
+    assert.equal(await deferred,phaseOfExit==="completed");
+    assert.equal(spent,phaseOfExit==="completed"?1:0);
+  }
   const notReady=createFixture();
   assert.equal(await notReady.api.start({world,run,play(){},claim(){assert.fail("Unready combat may not spend the trial")},
     nativeMap:{prepareCombat:()=>null}}),false);
