@@ -2354,7 +2354,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
         image.src=objectURL??TENFOLD_DIR+paths[0];
       });
       const parseMapBytes=async body=>JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await body.arrayBuffer()));
-      const defs=saved?.[1]?.size?parseMapBytes(saved[1]):fetch(TENFOLD_DIR+paths[1],{signal:ctl.signal}).then(a=>{
+      const defs=saved?.[1]?.size?parseMapBytes(saved[1]):fetch(TENFOLD_DIR+paths[1]+(upper?"":"?layout=2"),{signal:ctl.signal}).then(a=>{
         if(!a.ok)throw Error("Không đọc được tọa độ địa đồ.");
         return parseMapBytes(a);
       });
@@ -2377,7 +2377,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       }
       const venues=Object.fromEntries(Object.entries(raw.venues??{}).filter(([id,v])=>raw.rows[id]&&w.hasSlot(id)&&Array.isArray(v)&&Object.hasOwn(TENFOLD_VENUES,v[0])&&typeof v[1]==="string").map(([id,[kind,name]])=>[id,[kind,mapName(name)]]));
       return {upper,tenfold:true,title:upper?"Tiên Giới":"Quần Đảo Núi Mây",coords,venues,water:raw.water.map(([x,y])=>({x,y})),labels:raw.labels.map(tag=>({...tag,name:mapName(tag.name)})),
-        trees:raw.trees,borders:raw.borders,coast:raw.coast,box:raw.box,file:image.src,image,lowerArt,unmask,stamp:"10x/"+key+"/1",identity:ascIdentity(r)};
+        trees:raw.trees,borders:raw.borders,coast:raw.coast,box:raw.box,file:image.src,image,lowerArt,unmask,stamp:"10x/"+key+"/"+(upper?1:2),identity:ascIdentity(r)};
     }catch(e){unmask();modMapWarn(tt,e);return null;}
     finally{clearTimeout(timer);image.onload=null;image.onerror=null;if(objectURL)URL.revokeObjectURL(objectURL);if(realmURL)URL.revokeObjectURL(realmURL);}
   }
