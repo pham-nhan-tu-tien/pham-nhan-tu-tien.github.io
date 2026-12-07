@@ -3903,7 +3903,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
     const supported=(w,r)=>!!w&&!!r&&!r.ketThuc&&r.banDo===w.id;
     const prime=(geo,r)=>{
       const {saveLock}=tt.state(),g=tt.game;
-      if(geo&&!saveLock&&!g.locked&&dataFor(r).geoFog!==geo.stamp){
+      if(geo&&!saveLock&&!g.locked&&(dataFor(r).geoFog!==geo.stamp||!geo.upper&&geo.royalHouses?.length&&dataFor(r).nuiRoyalV1!==true)){
         g.modAction(MOD,GEO_PRIME,geo.stamp);g.flushSave?.();
       }
     };
@@ -9550,12 +9550,16 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       });
       mod.addAction(GEO_PRIME,(ctx,stamp,h)=>{
         const r=ctx.run,p=ctx.world.geoV22,old=h.data()??{};
-        if(!p||stamp!==p.stamp||old.geoFog===stamp||!ctx.world.hasSlot(r.viTri))return "khong_tick";
-        if(!p.upper&&p.royalHouses?.length&&r.factionLive){
-          tt.core?.["core/world/royal"]?.awakenRoyalHouses?.(ctx);
+        if(!p||stamp!==p.stamp||!ctx.world.hasSlot(r.viTri))return "khong_tick";
+        const remapFog=old.geoFog!==stamp;
+        let royalReady=old.nuiRoyalV1===true;
+        if(!royalReady&&!p.upper&&p.royalHouses?.length&&r.factionLive){
+          tt.game.pnttAwakenRoyalHouses?.(ctx);
+          royalReady=p.royalHouses.every(([id])=>!!r.factionOverlay?.["royal:nm_"+id]);
         }
+        if(!remapFog&&royalReady===(old.nuiRoyalV1===true))return "khong_tick";
         const point=ctx.world.slot(r.viTri);
-        if(Array.isArray(r.vungDaMo)){
+        if(remapFog&&Array.isArray(r.vungDaMo)){
           if(p.tenfold){
             const relevant=new Set(p.coords.map(x=>x.slot));
             const preserve=p.upper?r.vungDaMo.filter(([x,y])=>!pointInAtlas(x,y,p.coast)&&y>p.box[3]-15):[];
@@ -9565,7 +9569,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
             if(!r.vungDaMo.length)r.vungDaMo=[[point.x,point.y,NEAR_FOG]];
           }else r.vungDaMo=[[point.x,point.y,NEAR_FOG]];
         }
-        h.setData({...old,geoFog:stamp});
+        h.setData({...old,geoFog:stamp,...(royalReady?{nuiRoyalV1:true}:{})});
         return "khong_tick";
       });
       const realmStatus=installRealmFactions(tt,mod,gate+1,rankMigration.needs);
