@@ -3992,6 +3992,18 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
   }
   // A game can finish boot on the rebirth screen with no active run. The
   // native newRun event is also a map entry point, not just initial boot.
+  function maybeStartImperialTrial(tt){
+    const world=tt.game?.env?.world,s=tt.state(),run=s.run;
+    if(!world||!run||isUpperMap(world.id)||s.saveLock||tt.game.locked)return;
+    const identity=ascIdentity(run),loc=run.viTri,date=run.nam;
+    const guard=()=>{
+      if(tt.phase!=="ready"||tt.game.env.world!==world||tt.game.locked)return false;
+      const next=tt.state(),live=next.run;
+      return !next.saveLock&&!live?.ketThuc&&!live?.tran&&!live?.active&&!live?.realmTrip&&
+        live?.viTri===loc&&live?.nam===date&&ascIdentity(live)===identity;
+    };
+    if(guard())void window.PNTTCoronation?.maybeStart({world,run,guard});
+  }
   function installGeographyLifecycle(tt,mod){
     let inFlight=null;
     const tried=new WeakMap();
@@ -4057,8 +4069,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       queueMicrotask(async()=>{
         try{
           await refresh();
-          const world=tt.game.env.world,run=tt.state().run;
-          if(!isUpperMap(world?.id))void window.PNTTCoronation?.maybeStart({world,run});
+          maybeStartImperialTrial(tt);
         }
         finally{
           if(release){
@@ -10006,10 +10017,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
           warmVktTypography();
           warmVktMapNames(tt);
           const refreshGeography=installGeographyLifecycle(tt,mod);
-          refreshGeography().then(()=>{
-            const world=tt.game.env.world,run=tt.state().run;
-            if(!isUpperMap(world?.id))void window.PNTTCoronation?.maybeStart({world,run});
-          }).catch(error=>console.warn("Địa đồ bổ sung:",error));
+          refreshGeography().then(()=>maybeStartImperialTrial(tt)).catch(error=>console.warn("Địa đồ bổ sung:",error));
           upperStats.ready();
           enableNpcFloor();
           applyState(tt.state());

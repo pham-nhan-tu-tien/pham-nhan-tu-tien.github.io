@@ -72,7 +72,7 @@
   // Separate launch surface: no game state, storage or player data is sent.
   // When no server URL is configured, don't prompt, guess an IP or block play.
   let trialChecked=false;
-  async function maybeStart({world,run}={}){
+  async function maybeStart({world,run,guard}={}){
     if(trialChecked||!world||!run||!window.PNTTRoyalTrial?.start||!world.geoV22||run.tran||run.active||run.ketThuc||run.realmTrip)return false;
     trialChecked=true;
     try{
@@ -82,13 +82,13 @@
       if(typeof endpoint!=="string"||!endpoint)return false;
       const url=new URL(endpoint);
       if(url.protocol!=="https:"||url.username||url.password||url.pathname!=="/v1/claim"||url.search||url.hash)return false;
-      const claim=async()=>{
+      const claim=async({signal}={})=>{
         try{
-          const response=await fetch(url,{method:"POST",headers:{"X-PNTT-Trial":"coronation-v1"},credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(3000)});
+          const response=await fetch(url,{method:"POST",headers:{"X-PNTT-Trial":"coronation-v1"},credentials:"omit",cache:"no-store",signal:signal||AbortSignal.timeout(3000)});
           return response.ok&&(await response.json())?.granted===true;
         }catch(_){return false;}
       };
-      return await window.PNTTRoyalTrial.start({world,run,claim,mapUrl:"/core/canh-gioi/ui/dia-do-10x/nui-may-v1.webp",mapBox:world.geoV22?.box});
+      return await window.PNTTRoyalTrial.start({world,run,claim,guard,mapUrl:"/core/canh-gioi/ui/dia-do-10x/nui-may-v1.webp",mapBox:world.geoV22?.box});
     }catch(_){return false;}
   }
   window.PNTTCoronation=Object.freeze({play,maybeStart});
