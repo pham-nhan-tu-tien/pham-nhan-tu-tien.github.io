@@ -325,6 +325,9 @@
   --giay:#fbfaf8;--muc:#202020;--muc-nhat:#555351;--chu-do:#313130;
   --nen-hud:rgba(251,250,248,.98);--vien-hud:#b9b6af;--vien-muc:#66645f;--vien-trong:#a7a39d;
 }
+/* Keep the year, regnal name and month on one optical centerline. */
+#hud .hud-trang-thai .hud-nam,
+#hud .hud-trang-thai .hud-nam > .so[data-vkt-regnal] {text-align:center}
 #hud .hud-man{background-color:#201e1c52}
 #hud > :is(.lang-pick,.mo-dau.ngay){background-color:#f3f1ed}
 #hud .lang-pick-box .lang-pick-hint{background:#fcfbf9cf}
