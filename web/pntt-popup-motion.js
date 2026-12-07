@@ -99,7 +99,13 @@
       const state = {signature};
       entries.set(el,state);
       capture(el,state);
-      const quiet = dimmer(el) || el.matches(".ui-hover-tip,.lang-pick,.mo-dau");
+      if (el.matches(".lang-pick,.mo-dau")) {
+        const panel=el.querySelector(".lang-pick-box,.mo-dau-noi-dung");
+        // Keep the backdrop solid; otherwise the unready map shows through.
+        if(panel)animate(panel,[{opacity:0},{opacity:1}],300);
+        return;
+      }
+      const quiet = dimmer(el) || el.matches(".ui-hover-tip");
       animate(el,quiet?[{opacity:0},{opacity:1}]:
         [{opacity:0,translate:"0 5px"},{opacity:1,translate:"0 0"}],quiet?300:240);
       return;

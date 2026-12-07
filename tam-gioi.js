@@ -3826,7 +3826,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
   function underLoadNotice(upper=false){
     // A custom map is optional. A slow image or suspended animation must
     // never keep an overlay over the native game.
-    if(document.querySelector("[data-vkt-ink-transition]"))return ()=>{};
+    if(window.__pnttMapHandoff?.active||document.querySelector("[data-vkt-ink-transition]"))return ()=>{};
     const cover=document.createElement("div");
     cover.setAttribute("role","status");cover.dataset.diaDoMount="true";
     cover.textContent=upper?"Đang mở địa đồ Tam Giới…":"Đang mở địa đồ…";
@@ -3890,6 +3890,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       const key=ascIdentity(r);
       if(tried.get(w)===key)return Promise.resolve(null);
       tried.set(w,key);
+      const release=window.__pnttMapHandoff?.begin();
       let geo=null;
       inFlight=(async()=>{
         try{
@@ -3916,6 +3917,12 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
         }finally{
           inFlight=null;
           geo?.unmask();
+          if(release){
+            // Apply the final camera/tiles and submit one canvas frame under the cover.
+            if(tt.map)tt.map.forceFrame=true;
+            tt.map?.requestRender();
+            requestAnimationFrame(()=>requestAnimationFrame(release));
+          }
           const next=tt.state().run;
           if(supported(tt.game.env.world,next)&&(tt.game.env.world!==w||ascIdentity(next)!==key)){
             queueMicrotask(refresh);
@@ -9635,7 +9642,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
           warmVktTypography();
           warmVktMapNames(tt);
           const refreshGeography=installGeographyLifecycle(tt,mod);
-          later("Địa đồ bổ sung:",refreshGeography);
+          refreshGeography().catch(error=>console.warn("Địa đồ bổ sung:",error));
           upperStats.ready();
           enableNpcFloor();
           applyState(tt.state());

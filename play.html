@@ -28,7 +28,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
 
     <script src="/fresh-world.js?v=2"></script>
-    <script type="importmap">{"imports":{"/assets/index-DM5DgIrd\u002ejs":"/assets/index-DM5DgIrd.js","/core/canh-gioi/main.js":"/core/canh-gioi/main.js?rev=nui-may-3"}}</script>
+    <script type="importmap">{"imports":{"/assets/index-DM5DgIrd\u002ejs":"/assets/index-DM5DgIrd.js","/core/canh-gioi/main.js":"/core/canh-gioi/main.js?rev=map-handoff-1"}}</script>
     <link rel="modulepreload" href="/assets/index-DM5DgIrd.js" />
     <script type="module">
       import("/assets/index-DM5DgIrd" + ".js");
@@ -321,6 +321,7 @@
   color:#202020!important;
 }
 #hud :is(.lang-pick,.mo-dau:not(.chuyen)) .mo-dau-tranh{visibility:hidden!important}
+#hud .mo-dau:not(.chuyen){animation:none!important}
 #hud .lang-pick img[src*="doc-lo"],#hud .lang-pick .lang-pick-logo{filter:grayscale(1)}
 #hud .mo-dau:not(.chuyen) .mo-dau-noi-dung{padding:clamp(20px,5vw,48px);background:radial-gradient(ellipse,#fff 8%,#fffffff0 47%,#ffffffb0 70%,#fff0 100%);color:#202020}
 #hud .mo-dau:not(.chuyen) .mo-dau-loi{color:#171717!important;text-shadow:0 1px 2px #fff}
@@ -332,7 +333,7 @@
 @media(forced-colors:active){#hud .lang-pick,#hud .mo-dau:not(.chuyen){background:Canvas!important;color:CanvasText!important}}
 </style>
 <link rel="stylesheet" href="/pntt-ink-frames.css?v=1">
-<script defer src="/pntt-popup-motion.js?v=1"></script>
+<script defer src="/pntt-popup-motion.js?v=2"></script>
 </head>
   <body>
     <!-- Màn tải: % theo mốc game hoàn tất, không dùng bộ đếm giả. -->
@@ -341,8 +342,8 @@
         background:#e2e2e2 linear-gradient(#fff3,#fff3) center/cover no-repeat;color:#212120;
         background-image:linear-gradient(#fff3,#fff3),var(--pn-opening-art);
         background-position:center;background-size:cover;background-repeat:no-repeat;
-        font-family:"Noto Serif","Times New Roman",serif;transition:opacity .42s ease-in-out}
-      #tai.xong{opacity:0;pointer-events:none}
+        font-family:"Noto Serif","Times New Roman",serif}
+      #tai.xong{opacity:0;pointer-events:none;transition:opacity .42s ease-in-out}
       #tai.xong[data-pn-finished]{transition-delay:.16s}
       #tai .pn-load{width:min(430px,calc(100% - 46px));text-align:center}
       #tai .pn-load-title{margin:0 0 clamp(21px,5vw,38px);font-size:clamp(36px,9vw,66px);font-family:"Kaiti SC",STKaiti,KaiTi,"Noto Serif CJK SC","Songti SC",SimSun,serif;
@@ -354,7 +355,7 @@
         clip-path:inset(0 calc(100% - var(--pn-load-value)) 0 0);transition:clip-path .22s ease-out}
       #tai .pn-load-label{display:flex;justify-content:space-between;margin:7px 3px 0;font-size:.88rem;color:#494946}
       #tai output{font-variant-numeric:tabular-nums}
-      @media(prefers-reduced-motion:reduce){#tai,#tai.xong[data-pn-finished],#tai .pn-load-ink{transition:none}}
+      @media(prefers-reduced-motion:reduce){#tai.xong,#tai.xong[data-pn-finished],#tai .pn-load-ink{transition:none}}
       @media(forced-colors:active){
         #tai{background:Canvas;color:CanvasText}#tai .pn-load-label{color:CanvasText}
         #tai .pn-load-meter{background:Canvas;border:1px solid CanvasText}
@@ -384,16 +385,59 @@
           }
           var steps=window.__tuTienBootSteps||{},next=last;
           for(var key in marks)if(steps[key]===true)next=Math.max(next,marks[key]);
-          if(window.__tuTienReady===true || cover.hasAttribute("data-pn-finished")) next=100;
+          if(cover.hasAttribute("data-pn-finished")) next=100;
           if(next!==last){
             last=next;bar.style.setProperty("--pn-load-value",next+"%");bar.setAttribute("aria-valuenow",String(next));value.textContent=next+"%";
           }
           if(last===100){cover.setAttribute("aria-busy","false");clearInterval(timer);}
         }
-        cover.addEventListener("pntt-loading-finished", () => {
-          cover.setAttribute("data-pn-finished","");
-          update();
-        }, {once:true});
+        // Native terrain is only the fallback. Keep it covered until the chosen map has painted.
+        const template=cover.cloneNode(true);
+        let active=cover, nativeDone=false, jobs=0, cleanup=0, waitTitle=0;
+        function finish(){
+          if(!nativeDone||jobs||!active?.isConnected||active.classList.contains("xong"))return;
+          if(document.querySelector("#hud .mo-dau.chuyen")){
+            if(!waitTitle)waitTitle=setTimeout(()=>{waitTitle=0;finish();},60);
+            return;
+          }
+          const node=active;
+          node.setAttribute("data-pn-finished","");
+          if(node===cover)update();
+          else {
+            const meter=node.querySelector(".pn-load-meter");
+            meter.style.setProperty("--pn-load-value","100%");
+            meter.setAttribute("aria-valuenow","100");
+            node.querySelector("output").textContent="100%";
+            node.setAttribute("aria-busy","false");
+          }
+          node.classList.add("xong");
+          cleanup=setTimeout(()=>{node.remove();if(active===node)active=null;},650);
+        }
+        window.__pnttMapHandoff={
+          get active(){return jobs>0;},
+          begin(){
+            jobs++;
+            if(!active?.isConnected||active.classList.contains("xong")){
+              clearTimeout(cleanup);
+              active?.remove();
+              active=template.cloneNode(true);
+              const lang=document.documentElement.lang||"vi";
+              active.querySelector(".pn-load-label > div").textContent=lang.startsWith("zh")?"加载数据":lang.startsWith("en")?"Loading data":"Tải dữ liệu";
+              cover.parentElement?.insertBefore(active,cover);
+              if(!active.isConnected)document.body.prepend(active);
+            }
+            let ended=false;
+            const release=()=>{
+              if(ended)return;
+              ended=true;clearTimeout(limit);jobs--;
+              finish();
+            };
+            const limit=setTimeout(release,11500);
+            return release;
+          }
+        };
+        cover.addEventListener("pntt-loading-finished", () => {nativeDone=true;finish();}, {once:true});
+
         timer=setInterval(update,70);
         update();
       })();
