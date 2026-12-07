@@ -9405,134 +9405,142 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       return {wrap,refresh};
     };
   }
-  const VKT_HERO_PRESETS = [
-  // === 18 NAM TU SĨ & YÊU TỘC ===
-  { id: 'nam_kiem', gender: 'nam', label: 'Bạch Y Kiếm Tiên' },
-  { id: 'nam_bach_kiem', gender: 'nam', label: 'Bạch Phát Kiếm Khách' },
-  { id: 'nam_loi_tu', gender: 'nam', label: 'Tử Điện Lôi Tu' },
-  { id: 'nam_hoa_tu', gender: 'nam', label: 'Xích Viêm Hỏa Tu' },
-  { id: 'nam_phap', gender: 'nam', label: 'Thanh Lam Pháp Tu' },
-  { id: 'nam_tran_su', gender: 'nam', label: 'Thiên Cơ Trận Sư' },
-  { id: 'nam_dan_su', gender: 'nam', label: 'Thanh Ngọc Đan Sư' },
-  { id: 'nam_doc_tu', gender: 'nam', label: 'U Lục Độc Tu' },
-  { id: 'nam_ma', gender: 'nam', label: 'Huyền Y Ma Tôn' },
-  { id: 'nam_am_sat', gender: 'nam', label: 'U Ảnh Thích Khách' },
-  { id: 'nam_phat_tu', gender: 'nam', label: 'Kim Cương Phật Tu' },
-  { id: 'nam_the', gender: 'nam', label: 'Lãng Khách Thể Tu' },
-  { id: 'nam_tan_tu', gender: 'nam', label: 'Tiêu Dao Tán Tu' },
-  { id: 'nam_lao_to', gender: 'nam', label: 'Lão Tổ Hạc Bào' },
-  { id: 'yt_long_nam', gender: 'nam', label: 'Thanh Long Yêu Tộc' },
-  { id: 'yt_ho_nam', gender: 'nam', label: 'Bạch Hổ Yêu Tướng' },
-  { id: 'yt_lang_nam', gender: 'nam', label: 'Lang Vương Yêu Tộc' },
-  // === 18 NỮ TU SĨ & YÊU TỘC ===
-  { id: 'nu_kiem', gender: 'nu', label: 'Thanh Trúc Kiếm Tiên' },
-  { id: 'nu_bang_tu', gender: 'nu', label: 'Hàn Băng Tiên Tử' },
-  { id: 'nu_hoa_tu', gender: 'nu', label: 'Chu Tước Hỏa Nữ' },
-  { id: 'nu_loi_tu', gender: 'nu', label: 'Cửu Thiên Lôi Nữ' },
-  { id: 'nu_tien_tu', gender: 'nu', label: 'Nguyệt Bạch Tiên Tử' },
-  { id: 'nu_duoc_tien', gender: 'nu', label: 'Dược Tiên Áo Ngọc' },
-  { id: 'nu_cam_tu', gender: 'nu', label: 'Tố Cầm Âm Tu' },
-  { id: 'nu_doc_tu', gender: 'nu', label: 'Mỹ Nhân Độc Sư' },
-  { id: 'nu_hop_hoan', gender: 'nu', label: 'Hợp Hoan Mị Tiên' },
-  { id: 'nu_hh_tayvuc', gender: 'nu', label: 'Hợp Hoan Tây Vực' },
-  { id: 'nu_ma', gender: 'nu', label: 'Huyết Nguyệt Ma Nữ' },
-  { id: 'nu_thich_khach', gender: 'nu', label: 'Hắc Dạ Ảnh Nữ' },
-  { id: 'nu_the_tu', gender: 'nu', label: 'Nữ Hiệp Võ Tu' },
-  { id: 'nu_ni_co', gender: 'nu', label: 'Tịnh Tâm Ni Cô' },
-  { id: 'nu_trung_quy', gender: 'nu', label: 'Quý Phụ Tử Y' },
-  { id: 'nu_lao_ba', gender: 'nu', label: 'Thái Thượng Lão Bà' },
-  { id: 'yt_ho_nu', gender: 'nu', label: 'Hồ Tộc Mỹ Nhân' },
-  { id: 'yt_xa_nu', gender: 'nu', label: 'Thanh Xà Yêu Nữ' },
-  { id: 'yt_phuong_nu', gender: 'nu', label: 'Phượng Hoàng Yêu Hậu' },
+  const PNTT_INK_PORTRAITS=[
+    {"id":"nam_kiem","gender":"nam","label":"Bạch Y Kiếm Tiên"},
+    {"id":"nam_bach_kiem","gender":"nam","label":"Bạch Phát Kiếm Khách"},
+    {"id":"nam_loi_tu","gender":"nam","label":"Tử Điện Lôi Tu"},
+    {"id":"nam_hoa_tu","gender":"nam","label":"Xích Viêm Hỏa Tu"},
+    {"id":"nam_phap","gender":"nam","label":"Thanh Lam Pháp Tu"},
+    {"id":"nam_tran_su","gender":"nam","label":"Thiên Cơ Trận Sư"},
+    {"id":"nam_dan_su","gender":"nam","label":"Thanh Ngọc Đan Sư"},
+    {"id":"nam_doc_tu","gender":"nam","label":"U Lục Độc Tu"},
+    {"id":"nam_ma","gender":"nam","label":"Huyền Y Ma Tôn"},
+    {"id":"nam_am_sat","gender":"nam","label":"U Ảnh Thích Khách"},
+    {"id":"nam_phat_tu","gender":"nam","label":"Kim Cương Phật Tu"},
+    {"id":"nam_the","gender":"nam","label":"Lãng Khách Thể Tu"},
+    {"id":"nam_tan_tu","gender":"nam","label":"Tiêu Dao Tán Tu"},
+    {"id":"nam_lao_to","gender":"nam","label":"Lão Tổ Hạc Bào"},
+    {"id":"yt_long_nam","gender":"nam","label":"Thanh Long Yêu Tộc"},
+    {"id":"yt_ho_nam","gender":"nam","label":"Bạch Hổ Yêu Tướng"},
+    {"id":"yt_lang_nam","gender":"nam","label":"Lang Vương Yêu Tộc"},
+    {"id":"nu_kiem","gender":"nu","label":"Thanh Trúc Kiếm Tiên"},
+    {"id":"nu_bang_tu","gender":"nu","label":"Hàn Băng Tiên Tử"},
+    {"id":"nu_hoa_tu","gender":"nu","label":"Chu Tước Hỏa Nữ"},
+    {"id":"nu_loi_tu","gender":"nu","label":"Cửu Thiên Lôi Nữ"},
+    {"id":"nu_tien_tu","gender":"nu","label":"Nguyệt Bạch Tiên Tử"},
+    {"id":"nu_duoc_tien","gender":"nu","label":"Dược Tiên Áo Ngọc"},
+    {"id":"nu_cam_tu","gender":"nu","label":"Tố Cầm Âm Tu"},
+    {"id":"nu_doc_tu","gender":"nu","label":"Mỹ Nhân Độc Sư"},
+    {"id":"nu_hop_hoan","gender":"nu","label":"Hợp Hoan Mị Tiên"},
+    {"id":"nu_hh_tayvuc","gender":"nu","label":"Hợp Hoan Tây Vực"},
+    {"id":"nu_ma","gender":"nu","label":"Huyết Nguyệt Ma Nữ"},
+    {"id":"nu_thich_khach","gender":"nu","label":"Hắc Dạ Ảnh Nữ"},
+    {"id":"nu_the_tu","gender":"nu","label":"Nữ Hiệp Võ Tu"},
+    {"id":"nu_ni_co","gender":"nu","label":"Tịnh Tâm Ni Cô"},
+    {"id":"nu_trung_quy","gender":"nu","label":"Quý Phụ Tử Y"},
+    {"id":"nu_lao_ba","gender":"nu","label":"Thái Thượng Lão Bà"},
+    {"id":"yt_ho_nu","gender":"nu","label":"Hồ Tộc Mỹ Nhân"},
+    {"id":"yt_xa_nu","gender":"nu","label":"Thanh Xà Yêu Nữ"},
+    {"id":"yt_phuong_nu","gender":"nu","label":"Phượng Hoàng Yêu Hậu"}
   ];
-  // Tranh chân dung nhân vật chính: Thái Bình Dương.
-  function installMainPortraits(tt,mod){
-    if(tt.mods?.some(x=>x.id==="van_kiep_hoa_do_giam"&&!x.crashed&&!x.disabled))return ()=>{};
-    const urls=new Map(), savedSrc=new WeakMap();
-    const path=(kind,id)=>"ui/hero_"+kind+"/"+id+".webp";
-    const baseKey="mod:"+MOD+":hero:";
-    const defaultKey="mod:"+MOD+":hero_default";
-    const valid=id=>VKT_HERO_PRESETS.some(h=>h.id===id);
+  function installInkPortraits(tt,mod){
+    const folder="/img/pntt-portraits/", baseKey="pntt:ink-portrait:";
     const run=()=>tt.phase==="ready"?tt.state()?.run:null;
-    let memoryId=null,queued=false;
+    const key=()=>baseKey+String(run()?.seed??"default");
+    const valid=id=>PNTT_INK_PORTRAITS.some(p=>p.id===id);
+    const memory=new Map();
+    function defaultPortrait(){return run()?.nhanVat?.gioiTinh==="nu"?"nu_tien_tu":"nam_tan_tu";}
     function selected(){
-      const r=run();
-      let id;
-      try{id=(r?.seed&&localStorage.getItem(baseKey+r.seed))||r?.modData?.[MOD]?.heroId||localStorage.getItem(defaultKey);}
-      catch(_){}
-      return memoryId&&memoryId.seed===(r?.seed??null)?memoryId.id:valid(id)?id:null;
+      const seed=run()?.seed;
+      if(memory.has(key()))return memory.get(key())??defaultPortrait();
+      try{
+        const id=localStorage.getItem(key());
+        if(valid(id))return id;
+        if(id==="__auto__")return defaultPortrait();
+        const legacy=(seed&&localStorage.getItem("mod:"+MOD+":hero:"+seed))||
+          run()?.modData?.[MOD]?.heroId||localStorage.getItem("mod:"+MOD+":hero_default");
+        if(valid(legacy))return legacy;
+      }catch(_){}
+      return defaultPortrait();
     }
-    function applyImage(img,url){
-      const now=img.getAttribute("src"),prev=savedSrc.get(img);
-      if(!url){
-        if(prev&&now===prev.applied)img.setAttribute("src",prev.original);
-        savedSrc.delete(img);
-        return;
-      }
-      if(now!==url){
-        savedSrc.set(img,{original:prev&&now===prev.applied?prev.original:now??"",applied:url});
-        img.setAttribute("src",url);
-      }
-    }
+    const file=(id,kind)=>folder+id+"-"+kind+".webp";
     function repaint(){
-      const id=selected(), body=id?urls.get(path("body",id)):null;
-      for(const im of document.querySelectorAll("#hud .bnv-giua img.km-nguoi"))applyImage(im,body);
-    }
-    function schedule(){
-      if(queued)return;
-      queued=true;requestAnimationFrame(()=>{queued=false;repaint();});
-    }
-    return async ()=>{
-      const packAsset=async name=>{
-        const url=mod.assetUrl?.(name);
-        if(url)try{const r=await fetch(url);if(r.ok)return await r.blob();}catch(_){}
-        return readCutFromPack(name);
-      };
-      const manifest=await packAsset("ui/hoa-do-giam.json");
-      if(!manifest)return;
-      const {rows,sizes}=JSON.parse(await manifest.text());
-      if(!rows||!Array.isArray(sizes)||!sizes.length||sizes.length>8)return;
-      const entries=Object.entries(rows).filter(([name])=>/^ui\/hero_(?:body|avatar)\/[a-z0-9_]+\.webp$/u.test(name));
-      const needed=[...new Set(entries.map(([,r])=>r[0]))];
-      const bins=new Map(await Promise.all(needed.map(async i=>[i,await packAsset("ui/hoa-do-giam-"+i+".bin")])));
-      if(needed.some(i=>bins.get(i)?.size!==sizes[i]))return;
-      for(const [name,[i,offset,size]] of entries){
-        const bin=bins.get(i);
-        if(bin&&offset>=0&&size>0&&offset+size<=bin.size)urls.set(name,URL.createObjectURL(bin.slice(offset,offset+size,"image/webp")));
+      const id=selected();
+      for(const img of document.querySelectorAll("#hud .bnv-giua img.km-nguoi")){
+        const src=file(id,"toa-thien")+"?v=chinh-dien";
+        if(img.getAttribute("src")!==src)img.setAttribute("src",src);
+        img.classList.add("pn-ink-figure");
       }
-      const presets=VKT_HERO_PRESETS.filter(h=>urls.has(path("avatar",h.id))&&urls.has(path("body",h.id)));
-      if(!presets.length)return;
-      mod.ui.addPanel({
-        id:"tao_nhan_vat_panel",title:"Tạo hình nhân vật",
-        mount(el){
-          const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(82px,100%),1fr));gap:6px";
-          const buttons=new Map();
-          const update=()=>{const id=selected();for(const [key,b] of buttons)b.setAttribute("aria-pressed",String(id===key));};
-          const choose=id=>{
-            const seed=run()?.seed??null;
-            memoryId={seed,id};
-            try{
-              if(id){if(seed)localStorage.setItem(baseKey+seed,id);localStorage.setItem(defaultKey,id);}
-              else{if(seed)localStorage.setItem(baseKey+seed,"__game_default__");localStorage.setItem(defaultKey,"__game_default__");}
-            }catch(_){}
-            update();schedule();
-          };
-          const reset=document.createElement("button");reset.type="button";reset.className="nut-phu";reset.textContent="Dùng hình mặc định";reset.onclick=()=>choose(null);
-          for(const h of presets){
-            const btn=document.createElement("button");btn.type="button";btn.className="nut-phu";
-            btn.style.cssText="display:grid;justify-items:center;align-content:start;min-width:0;gap:4px;padding:5px;white-space:normal";
-            const img=document.createElement("img");img.src=urls.get(path("avatar",h.id));img.alt="";img.loading="lazy";img.style.cssText="width:68px;max-width:100%;aspect-ratio:1;object-fit:cover;border-radius:5px";
-            const title=document.createElement("span");title.textContent=h.label;
-            btn.append(img,title);btn.onclick=()=>choose(h.id);buttons.set(h.id,btn);grid.append(btn);
-          }
-          el.append(reset,grid);update();
+    }
+    function mount(root){
+      const grid=document.createElement("div");grid.className="pn-ink-grid pn-ink-grid-large";
+      grid.setAttribute("aria-label","Danh sách 36 chân dung");
+      const filters=document.createElement("div");filters.className="pn-ink-filters";
+      const genders=new Map();
+      let filter="all";
+      function showFilter(gender){
+        filter=gender;
+        for(const [id,button] of controls){
+          const row=PNTT_INK_PORTRAITS.find(x=>x.id===id);
+          if(row)button.hidden=filter!=="all"&&filter!==row.gender;
         }
-      });
+        for(const [g,button] of genders)button.setAttribute("aria-pressed",String(g===filter));
+      }
+      for(const [g,label] of [["all","Tất cả · 36"],["nam","Nam · 17"],["nu","Nữ · 19"]]){
+        const button=document.createElement("button");button.type="button";button.className="nut-phu";
+        button.textContent=label;button.addEventListener("click",()=>showFilter(g));genders.set(g,button);filters.append(button);
+      }
+      const preview=document.createElement("img");preview.className="pn-ink-preview";preview.alt="";
+      const controls=new Map();
+      const status=document.createElement("p");status.setAttribute("role","status");
+      const refresh=()=>{
+        const id=selected(), row=PNTT_INK_PORTRAITS.find(p=>p.id===id);
+        for(const [value,button] of controls)button.setAttribute("aria-pressed",String(id===value));
+        if(row){preview.src=file(id,"toan-than");preview.alt=row.label;}else{preview.removeAttribute("src");preview.alt="";}
+        preview.hidden=!row;
+        status.textContent="Đang dùng: "+row.label+" · Kinh mạch dùng tranh tọa thiền cùng nhân vật.";
+      };
+      function choose(id){
+        memory.set(key(),id);
+        try{localStorage.setItem(key(),id??"__auto__");}catch(_){}
+        refresh();repaint();
+      }
+      for(const row of PNTT_INK_PORTRAITS){
+        const b=document.createElement("button");b.type="button";b.className="nut-phu";
+        const img=document.createElement("img");img.src=file(row.id,"chan-dung");img.loading="lazy";img.alt="";
+        const label=document.createElement("span");label.textContent=row.label;
+        b.append(img,label);b.addEventListener("click",()=>choose(row.id));controls.set(row.id,b);grid.append(b);
+      }
+      const reset=document.createElement("button");reset.type="button";reset.className="nut-phu";
+      reset.textContent="Tự chọn theo nhân vật";reset.addEventListener("click",()=>choose(null));controls.set(null,reset);
+      root.replaceChildren(filters,grid,preview,status,reset);showFilter(filter);refresh();
+    }
+    let dialog,queued=false;
+    function open(){
+      if(!document.querySelector("#hud .bnv-giua"))return;
+      if(!dialog){
+        dialog=document.createElement("dialog");dialog.className="pn-ink-portrait";
+        dialog.setAttribute("aria-labelledby","pn-ink-portrait-title");
+        const title=document.createElement("h2");title.id="pn-ink-portrait-title";title.textContent="Chân dung thủy mặc";
+        const close=document.createElement("button");close.type="button";close.className="nut-phu";close.textContent="Đóng";
+        close.addEventListener("click",()=>dialog.close());
+        const bar=document.createElement("header");bar.append(title,close);
+        const body=document.createElement("section");body.className="pn-ink-options";
+        dialog.append(bar,body);document.body.append(dialog);
+      }
+      mount(dialog.querySelector(".pn-ink-options"));
+      if(!dialog.open)dialog.showModal();
+    }
+    return ()=>{
+      mod.ui.addPanel({id:"pntt_ink_portrait",title:"Chân dung thủy mặc",mount});
+      document.addEventListener("pntt:ink-portrait",open);
+      function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;repaint();});}
       tt.subscribe(schedule);
       new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["src"]});
       schedule();
     };
   }
+
 
   let ready;
   (window.phamNhanBuiltinQueue ??= []).push({
@@ -9546,7 +9554,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
         mod.log("Không tìm thấy thang cảnh giới của gói này. Thử chỉ bật một mod thêm cảnh giới.");
         return;
       }
-      const mainPortraitsReady=installMainPortraits(tt,mod);
+      const mainPortraitsReady=installInkPortraits(tt,mod);
       const mortalBoot=!isUpperMap(ascPeek(tt,localStorage)?.banDo);
       if(mortalBoot)configureLatePillBalance(tt,mod);
       if(VKT_ENABLE_ITEM_REWORK&&!mortalBoot)mod.setBalance({"cultivation.DUOC_KHANG_GOC":0.55,"cultivation.SO_DAN_BE_QUAN":1});
