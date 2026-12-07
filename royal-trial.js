@@ -83,6 +83,7 @@
 #pntt-royal-trial::backdrop{background:#08090b}
 html[data-pntt-royal-lock] :is(#hud,#map,#pn-map-parchment),
 html[data-pntt-royal-lock] :is(#hud,#map,#pn-map-parchment) *{pointer-events:none!important}
+html[data-pntt-royal-lock]:has(#pntt-royal-trial[data-pt-native]:is([data-pt-phase=map],[data-pt-phase=city])) #hud{visibility:hidden!important}
 #pntt-royal-trial:not([open]){display:none}
 #pntt-royal-trial button{font:inherit;line-height:1.2;cursor:pointer}
 #pntt-royal-trial button:focus-visible{outline:2px solid #faf3d5;outline-offset:4px}
@@ -126,7 +127,7 @@ html body #pntt-royal-trial[data-pt-native],html body #pntt-royal-trial[data-pt-
 #pntt-royal-trial[data-pt-native] .trial-guide-fog{display: none; position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #pntt-royal-trial[data-pt-native]:is([data-pt-phase=map],[data-pt-phase=city]) .trial-guide-fog{display:block}
 #pntt-royal-trial[data-pt-native][data-pt-phase=map] :is(.trial-head,.trial-panel){position:absolute;width:1px;height:1px;overflow:hidden;padding:0;border:0;clip:rect(0 0 0 0);white-space:nowrap}
-#pntt-royal-trial .trial-guide-cloudwash{opacity:.27;filter:grayscale(.82) blur(9px);animation:pntt-trial-cloud 17s ease-in-out infinite alternate}
+#pntt-royal-trial .trial-guide-cloudwash{opacity:.18;filter:grayscale(.82) blur(9px);animation:pntt-trial-cloud 17s ease-in-out infinite alternate}
 #pntt-royal-trial :is(.trial-guide-route-shadow,.trial-guide-route){fill:none;stroke-dasharray:7 6;stroke-linecap:round;vector-effect:non-scaling-stroke}
 #pntt-royal-trial .trial-guide-route-shadow{stroke:#5e422b;stroke-width:4.2}
 #pntt-royal-trial .trial-guide-route{stroke:#ffe6a7;stroke-width:2.3}
@@ -154,7 +155,10 @@ html body #pntt-royal-trial[data-pt-native],html body #pntt-royal-trial[data-pt-
 #pntt-royal-trial[data-pt-native][data-pt-phase=map] .trial-action{display:none}
 #pntt-royal-trial .trial-capital{position:fixed;z-index:3;transform:translate(-50%,-50%);margin:0;padding:0!important;place-items:center;width:52px;height:52px;color:#fff9df;border-radius:50%!important;border:2px solid #fff2b0!important;background:transparent!important;background-image:none!important;box-shadow:0 0 0 5px #ffde763d,0 0 24px #ffda6bae;animation:pntt-capital-pulse 1.9s ease-in-out infinite}
 #pntt-royal-trial .trial-capital::before,#pntt-royal-trial .trial-capital::after{content:none!important;background:none!important}
-#pntt-royal-trial .trial-cross{visibility:hidden}
+html body #pntt-royal-trial button.trial-capital{background:transparent!important;box-shadow:0 0 0 4px #ffde7660,0 0 14px #ffda6b8f!important}
+#pntt-royal-trial .trial-marker-icon{display:block;width:28px;height:28px;pointer-events:none;object-fit:contain}
+#pntt-royal-trial .trial-player{position:absolute;display:none;z-index:2;translate:-50% -50%;pointer-events:none;filter:drop-shadow(0 1px 2px #37271f85)}
+#pntt-royal-trial[data-pt-native][data-pt-phase=map] .trial-player{display:block}
 #pntt-royal-trial .trial-target-name{position:absolute;left:50%;top:calc(100% + 7px);transform:translateX(-50%);width:max-content;max-width:42vw;white-space:normal;text-align:center;font-weight:650;background:#201b13ed;color:#fff2be;border:1px solid #d8bb80;padding:.25rem .55rem;border-radius:.3rem;pointer-events:none}
 #pntt-royal-trial .trial-finger{position:absolute;color:#fffdf2;transform:rotate(-28deg);pointer-events:none;filter:drop-shadow(0 1px 3px #271f19);overflow:visible}
 #pntt-royal-trial .trial-capital .trial-finger{left:calc(100% + 5px);top:4px}
@@ -273,7 +277,7 @@ html body #pntt-royal-trial[data-pt-native],html body #pntt-royal-trial[data-pt-
     const capitalHole=svg(doc,"ellipse",{rx:20,ry:20,fill:"#000",filter:"url(#"+edgeId+")"});
     cut.append(svg(doc,"rect",{x:0,y:0,width:"100%",height:"100%",fill:"#fff"}),personHole,capitalHole);defs.append(cut);
     const fogGroup=svg(doc,"g",{mask:"url(#"+fogId+")"});
-    fogGroup.append(svg(doc,"rect",{x:0,y:0,width:"100%",height:"100%",fill:"url(#"+cloudId+")",opacity:".99"}));
+    fogGroup.append(svg(doc,"rect",{x:0,y:0,width:"100%",height:"100%",fill:"url(#"+cloudId+")",opacity:".24"}));
     const vapor=svg(doc,"g",{class:"trial-guide-cloudwash"});
     for(const [x,y,w,h,i] of [[0,0,70,36,2],[31,12,69,48,1],[-9,42,83,38,3],[25,59,81,48,5]])
       vapor.append(svg(doc,"image",{href:"/img/realm_fx/drift_cloud_"+i+".webp",x:x+"%",y:y+"%",width:w+"%",height:h+"%",preserveAspectRatio:"none"}));
@@ -284,7 +288,10 @@ html body #pntt-royal-trial[data-pt-native],html body #pntt-royal-trial[data-pt-
     const target=html(doc,"button","trial-capital");
     target.type="button";
     target.setAttribute("aria-label","Chọn "+route.target.name);
-    const point=html(doc,"span","trial-cross","◎");
+    const point=html(doc,"img","trial-marker-icon");
+    point.src="/img/node/kinh_do.webp";point.alt="";
+    const playerPin=html(doc,"img","trial-marker-icon trial-player");
+    playerPin.src="/img/ui/player_marker.webp";playerPin.alt="Vị trí của bạn";
     const label=html(doc,"span","trial-target-name",route.target.name);
     const hand=(size=22)=>svg(doc,"svg",{viewBox:"0 0 24 24",width:size,height:size,class:"trial-finger","aria-hidden":"true"});
     const finger=hand();
@@ -355,7 +362,7 @@ html body #pntt-royal-trial[data-pt-native],html body #pntt-royal-trial[data-pt-
     veiling.append(words);
     if(nativeMap){
       dialog.dataset.ptNative="true";
-      dialog.append(fogLayer,head,panel,city,target,buttonHand,cityNotice,battleMount,succession,veiling);
+      dialog.append(fogLayer,head,panel,city,playerPin,target,buttonHand,cityNotice,battleMount,succession,veiling);
     }else dialog.append(scene,fort.view,head,panel,succession,veiling);
     doc.body.append(dialog);
 
@@ -379,7 +386,9 @@ html body #pntt-royal-trial[data-pt-native],html body #pntt-royal-trial[data-pt-
         target.style.left=x+"px";target.style.top=y+"px";
         personHole.setAttribute("cx",ox);personHole.setAttribute("cy",oy-31);
         capitalHole.setAttribute("cx",x);capitalHole.setAttribute("cy",y);
-        const startY=oy-19,dx=x-ox,dy=y-startY;
+        const nearby=Math.hypot(x-ox,y-oy)<12;
+        const startY=oy-(nearby?46:22),dx=x-ox,dy=y-startY;
+        playerPin.style.left=ox+"px";playerPin.style.top=startY+"px";
         const d="M "+ox+" "+startY+" Q "+(ox+dx*.5-dy*.13)+" "+(startY+dy*.5+dx*.13)+" "+x+" "+y;
         pathShadow.setAttribute("d",d);pathInk.setAttribute("d",d);
       }

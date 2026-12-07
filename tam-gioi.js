@@ -4007,9 +4007,16 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
         if(!inView(tx,ty)||!inView(ox,oy)){
           const fit=Math.max(cam.minScale||.1,Math.min(scale,cam.width*.66/Math.max(1,Math.abs(target.x-origin.x)),cam.height*.60/Math.max(1,Math.abs(target.y-origin.y))));
           cam.centerOn((target.x+origin.x)/2,(target.y+origin.y)/2,fit);
-          map.forceFrame=true;map.requestRender();
         }
+        // Keep the real terrain renderer visible. Hide only native marker,
+        // annotation and fog layers; the guide draws the two pinned icons.
+        const overview=map.app?.stage?.children?.filter(layer=>Number.isFinite(layer.pnttMarkerCount))??[];
+        const mute=[map.screenLayer,map.fogLayer,map.nodes?.root,map.nodes?.pulse,map.pins?.root,map.qi?.root,map.seaPoints?.root,map.modLayer,...overview].filter(Boolean)
+          .map(layer=>[layer,layer.renderable]);
+        for(const [layer] of mute)layer.renderable=false;
+        map.forceFrame=true;map.requestRender();
         return ()=>{
+          for(const [layer,value] of mute)if(!layer.destroyed)layer.renderable=value;
           if(tt.game?.env?.world!==world||tt.map!==map)return;
           cam.centerOn(x,y,scale);map.forceFrame=true;map.requestRender();
         };
