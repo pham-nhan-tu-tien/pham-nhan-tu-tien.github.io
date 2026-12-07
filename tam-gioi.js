@@ -3749,6 +3749,76 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       extra.destroy();
     };
   }
+  // Public cartography is independent of exploration. These are guide marks only:
+  // no fog changes, no hidden locations, and no additional clickable targets.
+  function installNuiMayOverview(map,w,gx,Graphics){
+    const slots=map.slots,stage=map.app?.stage,base=slots?.update;
+    if(gx.upper||!stage||typeof base!=="function"||map.nodes?.root?.parent!==stage)return ()=>{};
+    const ranks={kinh_do:0,thanh:1,phuong_thi:2,tran:2,thon:3};
+    const places=new Map(w.data.diaDanh.map(place=>[place.id,place]));
+    const markers=gx.coords.flatMap(point=>{
+      if(!w.hasSlot(point.slot))return [];
+      const slot=w.slot(point.slot),place=places.get(slot.dia_danh),rank=ranks[place?.loai];
+      return !slot.an&&!slot.ngoaiHai&&!place?.an&&Number.isInteger(rank)?[{id:slot.id,x:point.x,y:point.y,rank}]:[];
+    }).sort((a,b)=>a.rank-b.rank);
+    const g=new Graphics({label:"pntt-nui-may-public-settlements"});
+    g.label="pntt-nui-may-public-settlements";
+    g.eventMode="none";
+    stage.addChildAt(g,stage.getChildIndex(map.nodes.root));
+    let last="",count=0;
+    function update(cam,visible,...args){
+      const result=base.call(this,cam,visible,...args);
+      const on=visible&&!map.realmMode&&!!map.game?.state?.run&&!map.game.state.run.ketThuc;
+      const known=on?new Set(map.nodes.visibleNodes.map(node=>node.slot)):new Set();
+      const key=on?[cam.x,cam.y,cam.scale,cam.width,cam.height,...known].join("|"):"off";
+      if(key===last)return result;
+      last=key;g.clear();count=0;
+      g.visible=!!on;
+      g.pnttMarkerCount=0;
+      if(!on)return result;
+      const step=cam.zoom<1.65?8:cam.zoom<3.2?9:11,grid=new Map(), cap=cam.width<550?190:385;
+      function reserve(x,y,radius){
+        const a=Math.floor(x/step),b=Math.floor(y/step);
+        for(let i=a-2;i<=a+2;i++)for(let j=b-2;j<=b+2;j++){
+          for(const [xx,yy,rr] of grid.get(i+","+j)??[]){
+            if((x-xx)**2+(y-yy)**2<Math.max(radius,rr)**2)return false;
+          }
+        }
+        const cell=a+","+b;
+        if(!grid.has(cell))grid.set(cell,[]);
+        grid.get(cell).push([x,y,radius]);
+        return true;
+      }
+      for(const node of map.nodes.visibleNodes) {
+        if(Number.isFinite(node.sx)&&Number.isFinite(node.sy))reserve(node.sx,node.sy,Math.max(step,12));
+      }
+      for(const m of markers){
+        if(count>=cap)break;
+        if(known.has(m.id))continue;
+        const [x,y]=cam.worldToScreen(m.x,m.y);
+        if(x<-7||y<-7||x>cam.width+7||y>cam.height+7||!reserve(x,y,m.rank<=1?step+3:step))continue;
+        const large=m.rank<=1, r=m.rank===0?5:m.rank===1?3.7:m.rank===2?2.8:2;
+        const color=[0x933e29,0xa25439,0x97603a,0x786044][m.rank];
+        if(large||cam.zoom>=1.65){
+          g.moveTo(x-r,y-r*.10).lineTo(x,y-r*.86).lineTo(x+r,y-r*.10)
+            .lineTo(x+r*.68,y-r*.10).lineTo(x+r*.68,y+r*.56)
+            .lineTo(x-r*.68,y+r*.56).lineTo(x-r*.68,y-r*.10).closePath()
+            .fill({color,alpha:large?.92:.78}).stroke({color:0xffefd0,alpha:.87,width:.7});
+        }else{
+          g.circle(x,y,r*.77).fill({color,alpha:.80}).stroke({color:0xffefd0,alpha:.8,width:.65});
+        }
+        count++;
+      }
+      g.pnttMarkerCount=count;
+      return result;
+    }
+    slots.update=update;
+    return ()=>{
+      if(slots.update===update)slots.update=base;
+      g.destroy();
+    };
+  }
+
   function mountTenfold(layer,api,w,gx){
     const {Sprite,Texture,Graphics,Text}=api.pixi,map=api.map,cam=map.cam;
     const [x,y,width,height]=gx.box, texture=Texture.from(gx.image), paper=new Sprite(texture);
@@ -3766,6 +3836,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       root.addChild(lowerSprite);
     }
     const restoreTargets=improveTenfoldTargets(map,Graphics);
+    const restoreOverview=installNuiMayOverview(map,w,gx,Graphics);
     // Forests are already baked into the atlas. Avoid thousands of reactive
     // tree polygons on top of the same art at every close zoom.
     const boundaries=new Graphics(), region=new api.pixi.Container();
@@ -3798,7 +3869,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       clearInterval(tick);
       const i=cam.listeners?.indexOf(refresh)??-1;
       if(i>=0)cam.listeners.splice(i,1);
-      restoreZoom();restoreTargets();
+      restoreOverview();restoreZoom();restoreTargets();
       lowerSprite?.destroy();lowerTex?.destroy(true);
       paper.destroy();region.destroy({children:true});venues.parent.destroy({children:true});texture.destroy(true);
       if(!gx.upper){oldChildren.forEach((c,i)=>{c.visible=baseVisibility[i];});if(stage)stage.visible=stageVisible;}
