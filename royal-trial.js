@@ -275,7 +275,8 @@ html body #pntt-royal-trial button.trial-capital::before,html body #pntt-royal-t
 #pntt-royal-trial .trial-native-pin img{width:17px;height:17px;object-fit:contain;pointer-events:none}
 #pntt-royal-trial .trial-native-pin-label{position:absolute;top:calc(50% + 15px);left:50%;transform:translateX(-50%);color:#544434;font:600 11px/1.2 Georgia,serif;letter-spacing:0;white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px #fff8e8,0 -1px 2px #fff8e8,1px 0 2px #fff8e8,-1px 0 2px #fff8e8}
 #pntt-royal-trial :is(.trial-guide,.trial-guide-route,.trial-guide-route-shadow,.trial-native-pin,.trial-native-pin-label){animation:none!important;transition:none!important}
-#pntt-royal-trial .trial-capital[data-pt-offscreen]{visibility:hidden;pointer-events:none}
+#pntt-royal-trial .trial-capital:is([data-pt-offscreen],[data-pt-behind-hud]){visibility:hidden;pointer-events:none}
+#pntt-royal-trial .trial-capital[data-pt-arrow-hidden] .trial-guide-arrow-map{visibility:hidden}
 #pntt-royal-trial .trial-finger{position:absolute;color:#fffdf2;transform:rotate(-28deg);pointer-events:none;filter:drop-shadow(0 1px 3px #271f19);overflow:visible}
 #pntt-royal-trial[data-pt-native] > .trial-finger{display:none}
 #pntt-royal-trial[data-pt-native]:is([data-pt-phase=battle],[data-pt-phase=choice]) > .trial-finger{display:block;z-index:3;left:calc(50% + 70px);bottom:calc(max(1rem,env(safe-area-inset-bottom)) + 21px)}
@@ -415,7 +416,14 @@ html body #pntt-royal-trial button.trial-capital::before,html body #pntt-royal-t
     const guide=svg(doc,"svg",{class:"trial-guide","aria-hidden":"true"});
     const pathShadow=svg(doc,"path",{class:"trial-guide-route-shadow"});
     const pathInk=svg(doc,"path",{class:"trial-guide-route"});
-    guide.append(pathShadow,pathInk);
+    const hudMask=svg(doc,"mask",{id:"pntt-royal-hud-mask",maskUnits:"userSpaceOnUse",maskContentUnits:"userSpaceOnUse",x:0,y:0,width:"100%",height:"100%"});
+    hudMask.append(svg(doc,"rect",{width:"100%",height:"100%",fill:"#fff"}));
+    const hudCutouts=svg(doc,"g",{class:"trial-guide-hud-cutouts",fill:"#000"});
+    hudMask.append(hudCutouts);
+    const guideDefs=svg(doc,"defs");guideDefs.append(hudMask);
+    const maskedRoute=svg(doc,"g",{mask:"url(#pntt-royal-hud-mask)"});
+    maskedRoute.append(pathShadow,pathInk);
+    guide.append(guideDefs,maskedRoute);
     const target=html(doc,"button","trial-capital");
     target.type="button";
     // This is only a hit area over the native map pin, never an ink button.
@@ -618,23 +626,51 @@ html body #pntt-royal-trial button.trial-capital::before,html body #pntt-royal-t
     const activeControls=()=>isSuccession()?(yieldThrone.row.hidden?[enthrone.control]:[enthrone.control,yieldThrone.control]):
       [nativeMap&&dialog.dataset.ptPhase==="map"?target:dialog.dataset.ptPhase==="city"?cityButton:dialog.dataset.ptPhase==="palace"?siege:button];
     const activeControl=()=>activeControls()[0];
-    let offscreen=false,lastGuideKey="";
+    let offscreen=false,behindHud=false,lastGuideKey="",lastHudKey="",hudObserver;
+    const hudPanels=()=>[...doc.getElementById("hud")?.querySelectorAll?.(".hud-the,.hud-status,.hud-status-nut,.hud-cong-cu,.hud-vao-noi")??[]];
+    const watchedHud=new WeakSet();
     function paintGuide(){
       if(!alive||dialog.dataset.ptPhase!=="map")return;
       const [x,y]=nativeMap.project(route.target),[ox,oy]=nativeMap.project(route.origin);
       if(![x,y,ox,oy].every(Number.isFinite))return;
       const bounds=nativeMap.bounds?.();
+      const blocked=hudPanels().flatMap(el=>{
+        if(hudObserver&&!watchedHud.has(el)){watchedHud.add(el);hudObserver.observe(el);}
+        if(el.hidden||el.closest?.("[hidden]"))return [];
+        const r=el.getBoundingClientRect?.();
+        if(!r||r.right<=r.left||r.bottom<=r.top)return [];
+        return [{left:Math.floor(r.left)-3,top:Math.floor(r.top)-3,right:Math.ceil(r.right)+3,bottom:Math.ceil(r.bottom)+3}];
+      });
+      const hudKey=blocked.map(r=>[r.left,r.top,r.right,r.bottom].join(",")).join("|");
+      if(hudKey!==lastHudKey){
+        lastHudKey=hudKey;
+        hudCutouts.textContent="";
+        for(const r of blocked)hudCutouts.append(svg(doc,"rect",{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top}));
+      }
+      const crossesHud=(cx,cy,halfW,halfH)=>blocked.some(r=>
+        cx+halfW>r.left&&cx-halfW<r.right&&cy+halfH>r.top&&cy-halfH<r.bottom);
       offscreen=!!bounds&&(x<bounds.left||x>bounds.right||y<bounds.top||y>bounds.bottom);
-      const arrowBelow=!!bounds&&y<bounds.top+55;
-      const arrowLeft=!!bounds&&x>bounds.right-54;
-      const key=[x,y,ox,oy,offscreen,arrowBelow,arrowLeft].join("|");
+      behindHud=crossesHud(x,y+2,24,26);
+      const preferBelow=!!bounds&&y<bounds.top+55;
+      const preferLeft=!!bounds&&x>bounds.right-54;
+      const arrowPosition=[[preferBelow,preferLeft],[preferBelow,!preferLeft],[!preferBelow,preferLeft],[!preferBelow,!preferLeft]]
+        .find(([below,left])=>{
+          const cx=x+(left?-28:28),cy=y+(below?28:-28);
+          return !crossesHud(cx,cy,26,26)&&(!bounds||
+            (cx-21>=bounds.left&&cx+21<=bounds.right&&cy-21>=bounds.top&&cy+21<=bounds.bottom));
+        });
+      const [arrowBelow,arrowLeft]=arrowPosition??[preferBelow,preferLeft];
+      const key=[x,y,ox,oy,offscreen,behindHud,arrowBelow,arrowLeft,!!arrowPosition].join("|");
       if(key===lastGuideKey)return;
       lastGuideKey=key;
-      // Use the real projected coordinates even outside the viewport.
-      // Let the viewport clip the line, never invent a destination near its edge.
-      if(offscreen)target.setAttribute("data-pt-offscreen","");else target.removeAttribute("data-pt-offscreen");
-      if(arrowBelow)target.setAttribute("data-pt-arrow-below","");else target.removeAttribute("data-pt-arrow-below");
-      if(arrowLeft)target.setAttribute("data-pt-arrow-left","");else target.removeAttribute("data-pt-arrow-left");
+      // Keep real coordinates. The HUD masks the route and the pin only while it covers them.
+      const flag=(name,value)=>value?target.setAttribute(name,""):target.removeAttribute(name);
+      flag("data-pt-offscreen",offscreen);
+      flag("data-pt-behind-hud",behindHud);
+      flag("data-pt-arrow-below",arrowBelow);
+      flag("data-pt-arrow-left",arrowLeft);
+      flag("data-pt-arrow-hidden",!arrowPosition);
+      if((behindHud||offscreen)&&doc.activeElement===target)dialog.focus?.({preventScroll:true});
       target.style.left=x+"px";target.style.top=y+"px";
       const dx=x-ox,dy=y-oy,length=Math.hypot(dx,dy);
       const start=length?Math.min(8,length*.16)/length:0;
@@ -649,6 +685,7 @@ html body #pntt-royal-trial button.trial-capital::before,html body #pntt-royal-t
     function detachGuide(){
       if(pinnedFrame)host.cancelAnimationFrame?.(pinnedFrame);
       pinnedFrame=0;
+      hudObserver?.disconnect();hudObserver=undefined;
       stopGuidePaint?.();stopGuidePaint=undefined;
     }
     const updateGuideFallback=()=>{if(!stopGuidePaint)paintGuide();};
@@ -962,7 +999,8 @@ html body #pntt-royal-trial button.trial-capital::before,html body #pntt-royal-t
     if(nativeMap){
       try{restoreView=nativeMap.frame(route.target,route.origin);}
       catch{clear(false);return done;}
-      target.onclick=()=>{if(!offscreen&&!target.disabled)march();};
+      target.onclick=()=>{if(!offscreen&&!behindHud&&!target.disabled)march();};
+      if(typeof host.ResizeObserver==="function")hudObserver=new host.ResizeObserver(paintGuide);
       step("map","Chọn Đế Đô gần nhất","Bấm vào Đế Đô trên bản đồ.","",null);
       try{stopGuidePaint=nativeMap.onPaint?.(paintGuide);}catch{/* fallback for older canvas builds */}
       if(stopGuidePaint)paintGuide();else trackTarget();
@@ -983,7 +1021,7 @@ html body #pntt-royal-trial button.trial-capital::before,html body #pntt-royal-t
         if(!onMap())return;
         cityNotice.hidden=true;
         target.disabled=false;
-        if(!offscreen)target.focus({preventScroll:true});
+        if(!offscreen&&!behindHud)target.focus({preventScroll:true});
       })();
     }else step("map","Đường đến Hoàng thành","Sương phủ khắp địa đồ. Chỉ có một đường dẫn tới "+route.target.name+".","Đi đến "+route.target.name,march);
     return done;

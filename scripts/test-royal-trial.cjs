@@ -492,6 +492,29 @@ function createFixture(reducedMotion=true) {
   edge.click();assert.equal(offscreen.d().dataset.ptPhase,"city");
   offscreen.events.get("pagehide")();
   assert.equal(await offscreenRun,false);assert.equal(restores,1);
+  // A capital under the Tình trạng panel cannot overlay or capture clicks.
+  const collision=createFixture();
+  let delta=0, markFrame;
+  const status=collision.doc.createElement("aside");
+  status.getBoundingClientRect=()=>({left:0,top:60,right:235,bottom:145});
+  collision.hud.querySelectorAll=()=>[status];
+  const collisionRun=collision.api.start({world,run,claim:()=>true,play:()=>false,nativeMap:{
+    frame(){},project(row){return row.id==="nearer"?[90+delta,97]:[310+delta,232]},
+    bounds:()=>({left:0,top:0,right:900,bottom:600}),
+    onPaint(fn){markFrame=fn;return ()=>{}}
+  }});
+  await collision.flush();for(let i=0;i<3;i++)await collision.advance();
+  const hiddenPin=collision.d().find(e=>e.className==="trial-capital");
+  const cutouts=collision.d().find(e=>e.attributes.get("class")==="trial-guide-hud-cutouts");
+  assert.ok(hiddenPin.hasAttribute("data-pt-behind-hud"));
+  assert.equal(hiddenPin.style.left,"90px","do not move the actual capital out from under the HUD");
+  assert.equal(cutouts.children[0].attributes.get("width"),"241","cut the status panel out of the route");
+  hiddenPin.click();assert.equal(collision.d().dataset.ptPhase,"map");
+  delta=220;markFrame();
+  assert.ok(!hiddenPin.hasAttribute("data-pt-behind-hud"));
+  assert.equal(hiddenPin.style.left,"310px");
+  hiddenPin.click();assert.equal(collision.d().dataset.ptPhase,"city");
+  collision.events.get("pagehide")();assert.equal(await collisionRun,false);
   const synced=createFixture();
   let cameraX=0,present,detached=0;
   const syncedTrial=synced.api.start({world,run,claim:()=>true,play:()=>false,nativeMap:{
