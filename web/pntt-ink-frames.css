@@ -20,7 +20,7 @@
   .qm-skip-pop, .qm-alert, .realm-alert, .hud-error-toast, .cap-nhat-toast, .fam-toast,
   .vkt-heaven-note, [role="dialog"], [role="alertdialog"], [popover],
   dialog
-):not(.hud-man,.lang-pick,.pn-ket-dan-film,.ui-popup-backdrop):not(dialog:has(> .vkt-heaven-note)) {
+):not(.hud-man,.lang-pick,.pn-ket-dan-film,.pn-tiger-film,.ui-popup-backdrop):not(dialog:has(> .vkt-heaven-note)) {
   --goc: none;
   --goc-mo: none;
   --goc-tr: none;
@@ -83,7 +83,7 @@
   color: #fff; border: 1px solid transparent; font: inherit; cursor: pointer;
 }
 .pn-boot-error button:focus-visible { outline: 2px solid var(--mv-line); outline-offset: 2px; }
-body dialog:not(.pn-ket-dan-film)::backdrop { background: rgba(20, 20, 20, .40) !important; }
+body dialog:not(.pn-ket-dan-film,.pn-tiger-film)::backdrop { background: rgba(20, 20, 20, .40) !important; }
 
 /* Small transient panels retain their native footprints. */
 :is(#hud#hud, body) :is(.ui-hover-tip,.ui-popup,.hud-error-toast,.cap-nhat-toast,.fam-toast) { --mv-cloud-size: 46px !important; }
@@ -101,7 +101,7 @@ body dialog:not(.pn-ket-dan-film)::backdrop { background: rgba(20, 20, 20, .40) 
     .ppl-card-pop,.tran-pop,.tui-tran,.mod-pop,.mod-kit-pop,.nk-pop,.dp-quy-pop,.fam-apt-pop,.qm-sheet,
     .qm-chore-sheet,.qm-fish-sheet,.qm-kids-sheet,.qm-skip-pop,.qm-alert,.realm-alert,.hud-error-toast,
     .cap-nhat-toast,.fam-toast,.vkt-heaven-note,[role="dialog"],[role="alertdialog"],[popover],dialog
-  ):not(.hud-man,.lang-pick,.pn-ket-dan-film,.ui-popup-backdrop):not(dialog:has(> .vkt-heaven-note)) {
+  ):not(.hud-man,.lang-pick,.pn-ket-dan-film,.pn-tiger-film,.ui-popup-backdrop):not(dialog:has(> .vkt-heaven-note)) {
     background-image: none !important;
     border-color: CanvasText !important;
   }

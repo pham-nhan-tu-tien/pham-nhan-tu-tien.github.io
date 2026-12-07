@@ -9088,7 +9088,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
   const VKT_TIGER_FILM_URL="/core/canh-gioi/"+["Cảnh tiến cấp","Gap-Ho-Vuong.mp4"].map(encodeURIComponent).join("/");
   function tigerFilmDialog(onComplete){
     const d=document.createElement("dialog");
-    d.dataset.vktTigerFilm="true";d.setAttribute("aria-label","Hoạt cảnh Sơn Vương");
+    d.className="pn-tiger-film";d.dataset.vktTigerFilm="true";d.setAttribute("aria-label","Hoạt cảnh Sơn Vương");
     d.style.cssText="position:fixed;inset:0;margin:0;padding:0;border:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;background:#000;color:#f4e5c9;overflow:hidden;";
     const video=document.createElement("video");
     video.playsInline=true;video.preload="auto";
