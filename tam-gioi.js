@@ -2354,7 +2354,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
         image.src=objectURL??TENFOLD_DIR+paths[0];
       });
       const parseMapBytes=async body=>JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await body.arrayBuffer()));
-      const defs=saved?.[1]?.size?parseMapBytes(saved[1]):fetch(TENFOLD_DIR+paths[1]+(upper?"":"?layout=2"),{signal:ctl.signal}).then(a=>{
+      const defs=saved?.[1]?.size?parseMapBytes(saved[1]):fetch(TENFOLD_DIR+paths[1]+(upper?"":"?layout=3"),{signal:ctl.signal}).then(a=>{
         if(!a.ok)throw Error("Không đọc được tọa độ địa đồ.");
         return parseMapBytes(a);
       });
@@ -2377,7 +2377,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       }
       const venues=Object.fromEntries(Object.entries(raw.venues??{}).filter(([id,v])=>raw.rows[id]&&w.hasSlot(id)&&Array.isArray(v)&&Object.hasOwn(TENFOLD_VENUES,v[0])&&typeof v[1]==="string").map(([id,[kind,name]])=>[id,[kind,mapName(name)]]));
       return {upper,tenfold:true,title:upper?"Tiên Giới":"Quần Đảo Núi Mây",coords,venues,water:raw.water.map(([x,y])=>({x,y})),labels:raw.labels.map(tag=>({...tag,name:mapName(tag.name)})),
-        trees:raw.trees,borders:raw.borders,coast:raw.coast,box:raw.box,file:image.src,image,lowerArt,unmask,stamp:"10x/"+key+"/"+(upper?1:2),identity:ascIdentity(r)};
+        trees:raw.trees,borders:raw.borders,coast:raw.coast,royalLand:upper?null:raw.royalLand,royalHouses:upper?null:raw.royalHouses,box:raw.box,file:image.src,image,lowerArt,unmask,stamp:"10x/"+key+"/"+(upper?1:3),identity:ascIdentity(r)};
     }catch(e){unmask();modMapWarn(tt,e);return null;}
     finally{clearTimeout(timer);image.onload=null;image.onerror=null;if(objectURL)URL.revokeObjectURL(objectURL);if(realmURL)URL.revokeObjectURL(realmURL);}
   }
@@ -3625,7 +3625,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       const discs=run?.vungDaMo??[];
       for(const item of m){
         const {point:p,slot}=item;
-        const open=slot===here||shown.has(slot)||discs.some(([x,y,r])=>(x-p.x)**2+(y-p.y)**2<=r*r);
+        const open=slot===here||(!gx.upper&&api.map?.nodes?.pnttNuiMayFog?!api.map.nodes.pnttNuiMayFog(p):shown.has(slot)||discs.some(([x,y,r])=>(x-p.x)**2+(y-p.y)**2<=r*r));
         item.pin.visible=!!run&&!run.ketThuc&&open&&(show||slot===here);
         item.label.visible=names||slot===here;
       }
@@ -3726,10 +3726,12 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       return result;
     }
     function pick(x,y,radius){
-      const direct=nativeAt.call(this,x,y,radius);
+      const hit=nativeAt.call(this,x,y,radius);
+      const direct=hit&&!this.nodes?.pnttNuiMayFog?.(this.game.env.world.slot(hit))?hit:undefined;
       if(direct||radius!==undefined||this.realmMode||this.cam.zoom<2.6)return direct;
       let id=null,d=20*20;
       for(const n of this.nodes?.visibleNodes??[]){
+        if(this.nodes?.pnttNuiMayFog?.(this.game.env.world.slot(n.slot)))continue;
         const q=(n.sx-x)**2+(n.sy-y)**2;
         if(q<d){d=q;id=n.slot;}
       }
@@ -3749,12 +3751,11 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       extra.destroy();
     };
   }
-  // Public cartography is independent of exploration. These are guide marks only:
-  // no fog changes, no hidden locations, and no additional clickable targets.
+  // Guide marks exist only on explored ground and are not additional clickable targets.
   function installNuiMayOverview(map,w,gx,Graphics){
     const slots=map.slots,stage=map.app?.stage,base=slots?.update;
     if(gx.upper||!stage||typeof base!=="function"||map.nodes?.root?.parent!==stage)return ()=>{};
-    const ranks={kinh_do:0,thanh:1,phuong_thi:2,tran:2,thon:3};
+    const ranks={kinh_do:0,thanh:1,phuong_thi:2,tran:2,thon:3,rung:4,nui:4,thac:4,coc:4};
     const places=new Map(w.data.diaDanh.map(place=>[place.id,place]));
     const markers=gx.coords.flatMap(point=>{
       if(!w.hasSlot(point.slot))return [];
@@ -3765,14 +3766,16 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
     g.label="pntt-nui-may-public-settlements";
     g.eventMode="none";
     stage.addChildAt(g,stage.getChildIndex(map.nodes.root));
-    let last="",count=0;
+    let last="",count=0,lastFog=null;
     function update(cam,visible,...args){
       const result=base.call(this,cam,visible,...args);
       const on=visible&&!map.realmMode&&!!map.game?.state?.run&&!map.game.state.run.ketThuc;
       const known=on?new Set(map.nodes.visibleNodes.map(node=>node.slot)):new Set();
-      const key=on?[cam.x,cam.y,cam.scale,cam.width,cam.height,...known].join("|"):"off";
-      if(key===last)return result;
-      last=key;g.clear();count=0;
+      const run=map.game?.state?.run, fog=run?.vungDaMo;
+      const fogOn=!!map.trongMay(-10000,-10000);
+      const key=on?[cam.x,cam.y,cam.scale,cam.width,cam.height,run?.viTri,fogOn,fog?.length,...known].join("|"):"off";
+      if(key===last&&fog===lastFog)return result;
+      last=key;lastFog=fog;g.clear();count=0;
       g.visible=!!on;
       g.pnttMarkerCount=0;
       if(!on)return result;
@@ -3794,12 +3797,12 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       }
       for(const m of markers){
         if(count>=cap)break;
-        if(known.has(m.id))continue;
+        if(known.has(m.id)||(fogOn&&m.id!==run.viTri&&map.trongMay(m.x,m.y)))continue;
         const [x,y]=cam.worldToScreen(m.x,m.y);
         if(x<-7||y<-7||x>cam.width+7||y>cam.height+7||!reserve(x,y,m.rank<=1?step+3:step))continue;
         const large=m.rank<=1, r=m.rank===0?5:m.rank===1?3.7:m.rank===2?2.8:2;
-        const color=[0x933e29,0xa25439,0x97603a,0x786044][m.rank];
-        if(large||cam.zoom>=1.65){
+        const color=[0x933e29,0xa25439,0x97603a,0x786044,0x4f6953][m.rank];
+        if(large||(m.rank<4&&cam.zoom>=1.65)){
           g.moveTo(x-r,y-r*.10).lineTo(x,y-r*.86).lineTo(x+r,y-r*.10)
             .lineTo(x+r*.68,y-r*.10).lineTo(x+r*.68,y+r*.56)
             .lineTo(x-r*.68,y+r*.56).lineTo(x-r*.68,y-r*.10).closePath()
@@ -3835,6 +3838,8 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       lowerSprite.eventMode="none";lowerSprite.position.set(0,450);lowerSprite.width=1920;lowerSprite.height=630;
       root.addChild(lowerSprite);
     }
+    const blocked=!gx.upper&&map.nodes?slot=>!!slot&&slot.id!==map.game?.state?.run?.viTri&&map.trongMay(slot.x,slot.y):null;
+    if(blocked)map.nodes.pnttNuiMayFog=blocked;
     const restoreTargets=improveTenfoldTargets(map,Graphics);
     const restoreOverview=installNuiMayOverview(map,w,gx,Graphics);
     // Forests are already baked into the atlas. Avoid thousands of reactive
@@ -3870,6 +3875,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       const i=cam.listeners?.indexOf(refresh)??-1;
       if(i>=0)cam.listeners.splice(i,1);
       restoreOverview();restoreZoom();restoreTargets();
+      if(blocked&&map.nodes?.pnttNuiMayFog===blocked)delete map.nodes.pnttNuiMayFog;
       lowerSprite?.destroy();lowerTex?.destroy(true);
       paper.destroy();region.destroy({children:true});venues.parent.destroy({children:true});texture.destroy(true);
       if(!gx.upper){oldChildren.forEach((c,i)=>{c.visible=baseVisibility[i];});if(stage)stage.visible=stageVisible;}
@@ -3989,17 +3995,19 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
   // gives every cell at most one sovereign and retains connected frontiers.
   function buildRoyalTerritories(coast,capitals,features,step=12){
     if(coast?.length<3||!capitals.length)return null;
-    const x0=Math.floor(Math.min(...coast.map(p=>p[0]))/step)*step,
-      y0=Math.floor(Math.min(...coast.map(p=>p[1]))/step)*step;
-    const cols=1+Math.floor((Math.max(...coast.map(p=>p[0]))-x0)/step),
-      rows=1+Math.floor((Math.max(...coast.map(p=>p[1]))-y0)/step), size=cols*rows;
+    const polygons=Array.isArray(coast[0]?.[0])?coast:[coast];
+    const boundary=polygons.flat(),contains=(x,y)=>polygons.some(p=>pointInAtlas(x,y,p));
+    const x0=Math.floor(Math.min(...boundary.map(p=>p[0]))/step)*step,
+      y0=Math.floor(Math.min(...boundary.map(p=>p[1]))/step)*step;
+    const cols=1+Math.floor((Math.max(...boundary.map(p=>p[0]))-x0)/step),
+      rows=1+Math.floor((Math.max(...boundary.map(p=>p[1]))-y0)/step), size=cols*rows;
     const land=new Uint8Array(size), barrier=new Float32Array(size), owner=new Int16Array(size),
       dist=new Float64Array(size);
     owner.fill(-1);dist.fill(Infinity);
     const index=spatialPoints(features,step*2), cx=i=>x0+((i%cols)+.5)*step, cy=i=>y0+(Math.floor(i/cols)+.5)*step;
     for(let i=0;i<size;i++){
       const x=cx(i),y=cy(i);
-      if(!pointInAtlas(x,y,coast))continue;
+      if(!contains(x,y))continue;
       land[i]=1;
       const near=index(x,y,step*1.8);
       if(near)barrier[i]=near.cost*(1-Math.hypot(near.x-x,near.y-y)/(step*1.8));
@@ -4053,7 +4061,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
     }
     const capitalIndex=spatialPoints(seats,step);
     return (x,y)=>{
-      if(!Number.isFinite(x)||!Number.isFinite(y)||!pointInAtlas(x,y,coast))return;
+      if(!Number.isFinite(x)||!Number.isFinite(y)||!contains(x,y))return;
       const col=Math.floor((x-x0)/step),row=Math.floor((y-y0)/step);
       const current=col>=0&&col<cols&&row>=0&&row<rows?owner[row*cols+col]:-1;
       if(current>=0)return seats[current].country;
@@ -4081,7 +4089,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       const cost={dinh:8,nui:6,song:6,dam:4,ho:4,thac:5,quan_ai:2}[p.kind];
       if(cost)features.push({x:q.x,y:q.y,cost});
     }
-    const at=buildRoyalTerritories(gx.coast,capitals,features);
+    const at=buildRoyalTerritories(gx.royalLand??gx.coast,capitals,features);
     if(!at)return;
     const seats=new Map(capitals.map(s=>[s.country,s]));
     const towns=new Map(old.filter(p=>p.kind==="kinh_do"&&p.nuoc).map(p=>[p.id,p.nuoc]));
@@ -4096,11 +4104,42 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
     document.dispatchEvent(new Event("vkt-royal-territory-ready"));
   }
 
+  function promoteNuiMayRoyalSeats(tt,w,gx,remap){
+    const c=tt.game.env.content, added=[];
+    if(!Array.isArray(gx.royalHouses))return added;
+    for(const [key,id,name,surname] of gx.royalHouses){
+      if(typeof key!=="string"||!/^[a-z_]{1,32}$/.test(key)||typeof name!=="string"||typeof surname!=="string"||!w.hasSlot(id))continue;
+      const country="nm_"+key, slot=w.slot(id),place=w.diaDanh(slot.dia_danh),point=remap.get(id);
+      if(!point||!slot.co_dinh||slot.an||!place||!["kinh_do","thanh","tran","thon"].includes(place.loai))continue;
+      if(place.loai==="kinh_do"&&place.the_luc!==country)continue;
+      const countryData={id:country,ten:name,ten_han:name,mo_ta:"Hoàng triều tại Quần Đảo Núi Mây.",nhan:[point.x,point.y]};
+      if(!w.quocGiaById.has(country)){
+        w.data.quocGia.push(countryData);w.quocGia.push(country);w.quocGiaById.set(country,countryData);
+      }
+      const contentId="quoc."+country;
+      if(!c.quocGia?.has(contentId))c.quocGia?.set(contentId,{...countryData,id:contentId});
+      const factionId="the_luc.hoang_toc."+country;
+      if(!c.factionLife.has(factionId))c.factionLife.set(factionId,{id:factionId,ho:surname,ten_trieu:name,chinh_ma:"chinh"});
+      place.loai="kinh_do";place.the_luc=country;
+      added.push({id,country});
+    }
+    // Some legacy content uses compiled defaults rather than concrete faction definitions.
+    // Keep those five definitions when adding runtime entries to its formerly empty catalogue.
+    if(added.length){
+      for(const [id,ho,ten_trieu] of [["ung","Triệu","Đại Ung"],["thinh","Tôn","Thịnh Quốc"],["luong","Hạ","Lương Quốc"],["viem","Chúc","Viêm Quốc"],["minh","Cơ","Bắc Minh"]]){
+        const k="the_luc.hoang_toc."+id;
+        if(w.quocGiaById.has(id)&&!c.factionLife.has(k))c.factionLife.set(k,{id:k,ho,ten_trieu});
+      }
+      w.infoCache?.clear();
+    }
+    return added;
+  }
   function applyGeography(tt,gx){
     if(!gx)return;
     if(gx.tenfold&&gx.upper)return applyTenfoldUpper(tt,gx);
     const g=tt.game,w=g.env.world,map=tt.map,data=w.data,c=g.env.content;
     const current=g.env.world.slots,remap=new Map(gx.coords.map(p=>[p.slot,p]));
+    const newRoyal=promoteNuiMayRoyalSeats(tt,w,gx,remap);
     const old=current.map(s=>{
       const i=w.info(s.id);
       return {id:s.id,x:s.x,y:s.y,qi:s.cap_nen,nuoc:i.diaDanh?.loai==="kinh_do"?(i.diaDanh.the_luc??i.quocGia):i.quocGia,kind:i.diaDanh?.loai};
@@ -4157,10 +4196,10 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
     const isMajor=w.slots.filter(s=>oldMajor.has(s.id)).map(s=>s.id);
     const tp=w.slots.filter(s=>oldArrays.has(s.id)).map(s=>s.id);
     const nativeAnchors=gx.upper?Object.values(ASC_ANCHOR):[];
-    w.majorCities=new Set([...isMajor,...nativeAnchors]);w.publicTeleports=new Set([...tp,...nativeAnchors]);
+    w.majorCities=new Set([...isMajor,...nativeAnchors,...newRoyal.map(x=>x.id)]);w.publicTeleports=new Set([...tp,...nativeAnchors]);
     w.infoCache?.clear();
     for(const ctry of data.quocGia){
-      if(!Array.isArray(ctry.nhan))continue;
+      if(!Array.isArray(ctry.nhan)||ctry.id.startsWith("nm_"))continue;
       const p=findLand(...ctry.nhan);if(p)ctry.nhan=[p.x,p.y];
     }
     if(map.borders){map.borders.ranhGioi=[];map.borders.root.clear?.();}
@@ -9512,6 +9551,9 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       mod.addAction(GEO_PRIME,(ctx,stamp,h)=>{
         const r=ctx.run,p=ctx.world.geoV22,old=h.data()??{};
         if(!p||stamp!==p.stamp||old.geoFog===stamp||!ctx.world.hasSlot(r.viTri))return "khong_tick";
+        if(!p.upper&&p.royalHouses?.length&&r.factionLive){
+          tt.core?.["core/world/royal"]?.awakenRoyalHouses?.(ctx);
+        }
         const point=ctx.world.slot(r.viTri);
         if(Array.isArray(r.vungDaMo)){
           if(p.tenfold){
