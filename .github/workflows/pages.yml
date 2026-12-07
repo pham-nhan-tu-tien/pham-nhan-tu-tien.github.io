@@ -27,7 +27,8 @@ jobs:
           curl --fail --silent --show-error --location --retry 3 https://github.com/HcmusKHTN/HcmusKHTN.github.io/releases/download/web-base-1/Pham_Nhan_Web_Assets.zip --output "$RUNNER_TEMP/game.zip"
           echo "fb798868a8166f8cabcdf916f7f4dc4e303bab5b0dc404f339ddd0f2818010ef  $RUNNER_TEMP/game.zip" | sha256sum -c -
           unzip -tq "$RUNNER_TEMP/game.zip"
-          unzip -q "$RUNNER_TEMP/game.zip" -d public
+          # Keep the native renderer assets, but do not publish the retired Phàm Giới atlas.
+          unzip -q "$RUNNER_TEMP/game.zip" -x 'core/canh-gioi/ui/dia-do-10x/pham.png' 'core/canh-gioi/ui/dia-do-10x/pham.json' -d public
           cp home.html public/index.html
           cp home.html public/doc-lo-home.html
           cp play.html public/choi/index.html
