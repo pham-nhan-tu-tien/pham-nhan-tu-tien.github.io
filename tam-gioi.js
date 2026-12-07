@@ -3694,19 +3694,35 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       pin.addChild(label);pin.visible=false;label.visible=false;parent.addChild(pin);
       m.push({slot,point,pin,label});
     }
-    let run,lastZoom,dirty=true;
-    return {parent,update(zoom){
-      const live=api.state().run,show=zoom>(gx.upper?1.7:1.3),names=zoom>(gx.upper?3.3:2.85);
-      const level=(show?1:0)+(names?2:0);
-      if(live===run&&level===lastZoom&&!dirty)return false;
-      dirty=false;run=live;lastZoom=level;
+    const cam=api.map?.cam;
+    let run,lastView="";
+    return {parent,update(scale){
+      const live=api.state().run;
+      // These titles describe the world at overview scale, not the street
+      // or village beneath the cursor. MinScale is the fitted view on each
+      // screen shape (including a tall phone).
+      const detail=scale/Math.max(.01,cam?.minScale??scale);
+      const show=!!live&&!live.ketThuc&&detail<2.05;
+      const view=[show,scale,cam?.x,cam?.y,cam?.width,cam?.height].join("|");
+      if(live===run&&view===lastView)return false;
+      run=live;lastView=view;parent.visible=show;
       const here=run?.viTri,shown=new Set(run?.daKhamPha??[]);
-      const discs=run?.vungDaMo??[];
+      const discs=run?.vungDaMo??[],used=[];
+      // Counter the map transform so a label never exceeds ~12 screen px.
+      const size=1.28/Math.max(.01,scale);
       for(const item of m){
-        const {point:p,slot}=item;
-        const open=slot===here||(!gx.upper&&api.map?.nodes?.pnttNuiMayFog?!api.map.nodes.pnttNuiMayFog(p):shown.has(slot)||discs.some(([x,y,r])=>(x-p.x)**2+(y-p.y)**2<=r*r));
-        item.pin.visible=!!run&&!run.ketThuc&&open&&(show||slot===here);
-        item.label.visible=names||slot===here;
+        const {point:p,slot,pin,label}=item;
+        const open=show&&(slot===here||(!gx.upper&&api.map?.nodes?.pnttNuiMayFog?!api.map.nodes.pnttNuiMayFog(p):shown.has(slot)||discs.some(([x,y,r])=>(x-p.x)**2+(y-p.y)**2<=r*r)));
+        pin.visible=open;
+        label.visible=false;
+        if(!open)continue;
+        pin.scale.set(size);
+        if(!cam?.worldToScreen)continue;
+        const [x,y]=cam.worldToScreen(p.x,p.y);
+        const left=x+20,mid=y-11,len=Math.max(40,Math.min(230,label.width*1.28));
+        const box=[left-3,mid-9,left+len+3,mid+9];
+        if(box[0]<0||box[1]<0||box[2]>cam.width||box[3]>cam.height||used.some(r=>box[0]<r[2]&&box[2]>r[0]&&box[1]<r[3]&&box[3]>r[1]))continue;
+        used.push(box);label.visible=true;
       }
       return true;
     }};
