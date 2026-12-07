@@ -1,4 +1,5 @@
 globalThis.phamNhanCapNhat = [
+ {"id": "pham-nhan-an-thanh-cong-cu", "ngay": "2026-12-07", "tieu": "Ẩn nhanh hàng công cụ", "noiDung": ["Bấm dấu − cạnh hàng công cụ để ẩn cả hàng. Dấu + mở lại; phím tắt không đổi."]},
  {"id": "pham-nhan-nhan-dia-do-toan-canh", "ngay": "2026-12-07", "tieu": "Nhãn thế lực chỉ hiện ở góc nhìn xa", "noiDung": ["Thu nhỏ tên triều đình, tông môn, kiếm phái và thánh địa trên bản đồ. Khi zoom gần, ẩn lớp tên thế lực để không che tên địa điểm."]},
  {"id": "pham-nhan-kiem-tra-ban-khi-mo", "ngay": "2026-12-07", "tieu": "Tự kiểm tra bản mới khi mở game", "noiDung": ["Màn tải đầu kiểm tra bản mới và tải trước khi hiện bản đồ. Nếu không kết nối được, game vẫn thử mở bằng bản hiện có.", "Không tự tải lại giữa lúc chơi và không xóa dữ liệu đã lưu."]},
  {"id": "pham-nhan-vet-muc-son-vuong", "ngay": "2026-12-07", "tieu": "Nét mực và cảnh Sơn Vương", "noiDung": ["Trả lại nét vệt mực cho các nút, làm sáng và tách rõ ảnh NPC trong mục Người ở đây.", "Khôi phục đoạn phim gặp Sơn Vương trước phần truyện. Sau đó chỉ có thể chạy ra bìa rừng."]},

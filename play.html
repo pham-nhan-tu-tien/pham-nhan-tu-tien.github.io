@@ -73,7 +73,7 @@
     </script>
     <link rel="modulepreload" crossorigin href="/assets/react-dnKALbU0.js">
     <link rel="stylesheet" crossorigin href="/assets/index-_PYbmxn5.css">
-  <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="/doc-lo.svg"><link rel="stylesheet" href="/pham-nhan-title.css"><script src="/pham-nhan-updates.js?v=20261207-overview-labels"></script>    <style id="pham-nhan-jade-theme">
+  <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="/doc-lo.svg"><link rel="stylesheet" href="/pham-nhan-title.css"><script src="/pham-nhan-updates.js?v=20261207-toolbar-toggle"></script>    <style id="pham-nhan-jade-theme">
       /* Presentation only: keep the native view tree, event handlers and game state. */
       :root{
         --pn-ink:#142e2a; --pn-muted:#435b55; --pn-jade:#17604e;
@@ -357,6 +357,22 @@
 :is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info) :is(.hud-phu.canh-bao,.cong-ten small .cong-thieu),
 #hud#hud .hud-cong button.cong-dong:disabled .cong-gia .linh-thach b{
   color:var(--chu-do)!important;opacity:1!important;
+}
+/* Keep the map-tool toggle available after its siblings are hidden. */
+#hud .hud-phai > .hud-cong-cu[data-pn-tools-hidden] {pointer-events:none;}
+#hud .hud-phai > .hud-cong-cu[data-pn-tools-hidden] > :not(.pn-tools-toggle) {display:none!important;}
+#hud .hud-phai > .hud-cong-cu > .pn-tools-toggle {
+  display:inline-grid;place-items:center;flex:0 0 auto;
+  inline-size:34px;min-inline-size:34px;min-block-size:32px;padding:3px;
+  align-self:flex-start;pointer-events:auto;line-height:1;cursor:pointer;
+}
+#hud .hud-phai > .hud-cong-cu > .pn-tools-toggle > span {font-size:22px;font-weight:700;line-height:1;}
+@media(max-width:700px){
+  #hud .hud-phai > .hud-cong-cu[data-pn-tools-hidden] {min-block-size:42px;}
+  #hud .hud-phai > .hud-cong-cu > .pn-tools-toggle {
+    position:absolute;inset-inline-end:0;inset-block-end:calc(100% + 5px);
+    inline-size:44px;min-block-size:44px;
+  }
 }
 /* Location headers and actions keep their labels inside the solid part of the
    actual ink stroke. Leave the brush's chipped edges visible on paper. */
