@@ -2724,6 +2724,13 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       (front??layer).addChild(route);route.eventMode="none";route.label="Đường đến tông môn nhận Dẫn Khí Quyết";
       let selection=null,lastWorld=null,lastGeo=null,lastSlot=null,lastChart=null,needs=false,lastDraw="";
       function redraw(){
+        // The Đăng cơ trial owns the route while its overlay is active.
+        // Keep the normal guide eligible to return without changing the save.
+        if(document.documentElement.hasAttribute("data-pntt-royal-lock")){
+          if(route.visible){route.visible=false;map.requestRender?.();}
+          return;
+        }
+        if(!route.visible){route.visible=true;map.requestRender?.();}
         const {run,world}=active(),show=early(run,world)&&!knows(run)&&!memberSlot(run)&&!run.realmTrip;
         if(show!==needs||world!==lastWorld||world?.geoV22!==lastGeo||run?.viTri!==lastSlot||run?.daKhamPha?.length!==lastChart){
           needs=show;lastWorld=world;lastGeo=world?.geoV22;lastSlot=run?.viTri;lastChart=run?.daKhamPha?.length;
@@ -2770,8 +2777,10 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       }
       const off=tt.subscribe(redraw);
       const offCam=cam.onChange?.(redraw);
+      const trialLock=new MutationObserver(redraw);
+      trialLock.observe(document.documentElement,{attributes:true,attributeFilter:["data-pntt-royal-lock"]});
       redraw();
-      return ()=>{if(typeof off==="function")off();if(typeof offCam==="function")offCam();else if(Array.isArray(cam.listeners)){const i=cam.listeners.indexOf(redraw);if(i>=0)cam.listeners.splice(i,1);}route.destroy();};
+      return ()=>{trialLock.disconnect();if(typeof off==="function")off();if(typeof offCam==="function")offCam();else if(Array.isArray(cam.listeners)){const i=cam.listeners.indexOf(redraw);if(i>=0)cam.listeners.splice(i,1);}route.destroy();};
     }});
     let dialog=null,last=null,pending=0;
     function show(run,world,{protectedNow,missingManual}){
@@ -4000,27 +4009,52 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
     if(!view||!cam?.worldToScreen||!cam?.screenToWorld||!cam?.centerOn)return;
     const nativeMap={
       prepareCombat(target){return window.__pnttPrepareRoyalCombat?.(tt.game,tt.state().run,target);},
-      frame(target, origin){
-        const [x,y]=cam.screenToWorld(cam.width/2,cam.height/2),scale=cam.scale;
-        const [tx,ty]=cam.worldToScreen(target.x,target.y),[ox,oy]=cam.worldToScreen(origin.x,origin.y);
-        const inView=(a,b)=>a>=76&&a<=cam.width-76&&b>=88&&b<=cam.height-108;
-        if(!inView(tx,ty)||!inView(ox,oy)){
-          const fit=Math.max(cam.minScale||.1,Math.min(scale,cam.width*.66/Math.max(1,Math.abs(target.x-origin.x)),cam.height*.60/Math.max(1,Math.abs(target.y-origin.y))));
-          cam.centerOn((target.x+origin.x)/2,(target.y+origin.y)/2,fit);
+      manors(target){return window.__pnttRoyalManors?.(tt.game,target)??[];},
+      palace(target){return window.__pnttRoyalPalace?.(tt.game,target)??null;},
+      onPaint(callback){
+        // The native map can skip frames. Update the guide only after the
+        // canvas presents the new camera, not ahead of it on pointer events.
+        const app=map.app,previous=app?.render;
+        if(typeof previous!=="function")return;
+        const hasOwn=Object.hasOwn(app,"render");
+        function present(...args){
+          const result=previous.apply(this,args);
+          callback();
+          return result;
         }
-        // Keep the real terrain renderer visible. Hide only native marker,
-        // annotation and fog layers; the guide draws the two pinned icons.
-        const overview=map.app?.stage?.children?.filter(layer=>Number.isFinite(layer.pnttMarkerCount))??[];
-        const mute=[map.screenLayer,map.fogLayer,map.nodes?.root,map.nodes?.pulse,map.pins?.root,map.qi?.root,map.seaPoints?.root,map.modLayer,...overview].filter(Boolean)
-          .map(layer=>[layer,layer.renderable]);
-        for(const [layer] of mute)layer.renderable=false;
-        map.forceFrame=true;map.requestRender();
+        app.render=present;
         return ()=>{
-          for(const [layer,value] of mute)if(!layer.destroyed)layer.renderable=value;
-          if(tt.game?.env?.world!==world||tt.map!==map)return;
+          if(app.render===present){
+            if(hasOwn)app.render=previous;else delete app.render;
+          }
+        };
+      },
+      frame(){
+        const [x,y]=cam.screenToWorld(cam.width/2,cam.height/2),scale=cam.scale;
+        let moved=false;
+        nativeMap.panBy=(dx,dy)=>{
+          if(tt.game?.env?.world!==world||tt.map!==map||![dx,dy].every(Number.isFinite))return;
+          const r=view.getBoundingClientRect();
+          if(!r.width||!r.height)return;
+          const [nextX,nextY]=cam.screenToWorld(cam.width/2-dx*cam.width/r.width,cam.height/2-dy*cam.height/r.height);
+          moved=true;
+          cam.centerOn(nextX,nextY,cam.scale);map.forceFrame=true;map.requestRender();
+        };
+        nativeMap.zoomAt=(clientX,clientY,factor)=>{
+          if(typeof cam.zoomAt!=="function"||tt.game?.env?.world!==world||tt.map!==map)return;
+          const r=view.getBoundingClientRect();
+          if(!r.width||!r.height)return;
+          const scaleBefore=cam.scale;
+          cam.zoomAt((clientX-r.left)*cam.width/r.width,(clientY-r.top)*cam.height/r.height,factor);
+          moved ||= scaleBefore!==cam.scale;
+          map.forceFrame=true;map.requestRender();
+        };
+        return ()=>{
+          if(!moved||tt.game?.env?.world!==world||tt.map!==map)return;
           cam.centerOn(x,y,scale);map.forceFrame=true;map.requestRender();
         };
       },
+      bounds(){return view.getBoundingClientRect();},
       project(target){
         const [x,y]=cam.worldToScreen(target.x,target.y),r=view.getBoundingClientRect();
         return [r.left+x*r.width/Math.max(1,cam.width),r.top+y*r.height/Math.max(1,cam.height)];

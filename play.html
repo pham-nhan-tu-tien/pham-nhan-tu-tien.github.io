@@ -27,11 +27,11 @@
     
     <meta name="mobile-web-app-capable" content="yes" />
 
-    <script type="importmap">{"imports":{"/assets/index-DM5DgIrd\u002ejs":"/assets/index-DM5DgIrd.js","/core/canh-gioi/main.js":"/core/canh-gioi/main.js?rev=coronation-visible-map-v5"}}</script>
+    <script type="importmap">{"imports":{"/assets/index-DM5DgIrd\u002ejs":"/assets/index-DM5DgIrd.js","/core/canh-gioi/main.js":"/core/canh-gioi/main.js?rev=coronation-native-look-v12"}}</script>
     <link rel="modulepreload" href="/assets/index-DM5DgIrd.js" />
     <meta name="pntt-build" content="PNTT_BUILD_ID_PLACEHOLDER">
     <meta name="pntt-build-time" content="PNTT_BUILD_TIME_PLACEHOLDER">
-    <script defer src="/royal-trial.js?v=9"></script>
+    <script defer src="/royal-trial.js?v=45"></script>
     <script defer src="/pntt-coronation.js?v=5"></script>
     <script type="module">
       async function openGame() {
@@ -334,29 +334,29 @@
 #hud > :is(.lang-pick,.mo-dau.ngay){background-color:#f3f1ed}
 #hud .lang-pick-box .lang-pick-hint{background:#fcfbf9cf}
 /* Buttons use the same brush; item/meridian cells, sliders and switches keep those controls' own graphics. */
-:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info){
+:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.trial-capital,.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info){
   background-color:transparent!important;background-image:var(--pn-brush)!important;
   background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important;
   border-color:transparent!important;border-radius:4px!important;box-shadow:none!important;
   color:#fcfbf9!important;--muc:#fcfbf9;--muc-nhat:#fcfbf9;--chu-do:#ffb8b2;
   text-shadow:0 1px 1px #0006;
 }
-:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info) :is(.ui-icon,.phim,.ui-item-name){color:inherit}
-:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info):hover:not(:disabled,[aria-disabled=true]){filter:brightness(1.18)}
-:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info):is(.dang-chon,.chon,.dang-mo,[aria-selected=true],[aria-pressed=true]):not(:disabled){
+:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.trial-capital,.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info) :is(.ui-icon,.phim,.ui-item-name){color:inherit}
+:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.trial-capital,.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info):hover:not(:disabled,[aria-disabled=true]){filter:brightness(1.18)}
+:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.trial-capital,.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info):is(.dang-chon,.chon,.dang-mo,[aria-selected=true],[aria-pressed=true]):not(:disabled){
   outline:1px solid #4c4a43;outline-offset:1px;
 }
-:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info):focus-visible{outline:2px solid #252523!important;outline-offset:2px}
+:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.trial-capital,.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info):focus-visible{outline:2px solid #252523!important;outline-offset:2px}
 /* Dim the state, not the text. Disabled ink actions use an inset dashed
    cue and keep native semantics, including the explicit gate shortfall. */
-:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info):is(:disabled,[aria-disabled=true]){
+:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.trial-capital,.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info):is(:disabled,[aria-disabled=true]){
   opacity:1!important;cursor:not-allowed;
   outline:1px dashed #c5bdb4;outline-offset:-5px;
 }
-:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info) :is(.hud-phu:not(.canh-bao),.cong-ten,.cong-ten small,.cong-ten small span,.cong-gia,.linh-thach b){
+:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.trial-capital,.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info) :is(.hud-phu:not(.canh-bao),.cong-ten,.cong-ten small,.cong-ten small span,.cong-gia,.linh-thach b){
   color:var(--muc)!important;opacity:1!important;
 }
-:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info) :is(.hud-phu.canh-bao,.cong-ten small .cong-thieu),
+:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.trial-capital,.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info) :is(.hud-phu.canh-bao,.cong-ten small .cong-thieu),
 #hud#hud .hud-cong button.cong-dong:disabled .cong-gia .linh-thach b{
   color:var(--chu-do)!important;opacity:1!important;
 }
@@ -393,8 +393,8 @@
  #hud .lang-pick-box{--pn-cloud-size:70px}
 }
 @media(forced-colors:active){
- :is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info){background:ButtonFace!important;color:ButtonText!important;border-color:ButtonText!important;text-shadow:none;--muc:ButtonText;--muc-nhat:ButtonText;--chu-do:ButtonText}
- :is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info):is(:disabled,[aria-disabled=true]){outline-color:ButtonText}
+ :is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.trial-capital,.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info){background:ButtonFace!important;color:ButtonText!important;border-color:ButtonText!important;text-shadow:none;--muc:ButtonText;--muc-nhat:ButtonText;--chu-do:ButtonText}
+ :is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.trial-capital,.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info):is(:disabled,[aria-disabled=true]){outline-color:ButtonText}
 }
 </style>
 <style id="pntt-painted-opening">

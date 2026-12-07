@@ -4,7 +4,14 @@ const { runInNewContext } = require("node:vm");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 
-const { routeFor } = require("../royal-trial.js");
+const PHRASE="Ta muốn làm HOÀNG ĐẾ";
+const { routeFor, fitFigure } = require("../royal-trial.js");
+for(const ink of [{left:25,top:50,right:75,bottom:140},{left:36,top:70,right:84,bottom:170}]){
+  const fit=fitFigure({width:100,height:200},{width:100,height:200},ink,290,310);
+  assert.ok(Math.abs(fit.scale*(ink.bottom-ink.top)-306)<1e-7,"art reaches the top and preserves the feet");
+  assert.ok(Math.abs(fit.y-(200-ink.bottom)*fit.scale+2)<1e-7,"empty foot padding is removed");
+}
+assert.equal(fitFigure({width:0,height:10},{width:100,height:200},{},20,20),null);
 const at = { id:"origin",x:10,y:10,loai:"rung",ten:"Rừng" };
 const nearTown = { id:"town",x:10,y:14,loai:"thanh",ten:"Tử Ảnh Thành" };
 const capital = { id:"capital",x:45,y:45,loai:"kinh_do",ten:"Hàn Châu Hoàng Thành" };
@@ -19,6 +26,93 @@ assert.equal(routeFor(world,{viTri:"unknown"}),null);
 assert.equal(routeFor({...world,slots:[at]},run),null);
 assert.deepEqual(routeFor(world,{viTri:"nearer"}).origin,{x:20,y:20});
 
+// Exercise the actual Pixi sect-guide mount with a real trial-lock transition.
+{
+  const core=readFileSync(path.resolve(__dirname,"../tam-gioi.js"),"utf8");
+  const guide=core.slice(core.indexOf("    const installGuide=()=>mod.ui.addSlot"),core.indexOf("    let dialog=null,last=null,pending=0;"));
+  let lock=false, notify, watched, disconnected=false, cameraChange, graphic, rendered=0, ownsManual=false;
+  const root={hasAttribute:key=>key==="data-pntt-royal-lock"&&lock};
+  const mod={ui:{addSlot(kind,slot){return slot.mount({addChild(g){graphic=g}},{
+    map:{cam:{scale:1,onChange(fn){cameraChange=fn}},requestRender(){rendered++}},
+    pixi:{Graphics:class{
+      constructor(){this.visible=true;this.strokes=0}
+      clear(){this.strokes=0} moveTo(){return this} lineTo(){return this}
+      circle(){return this} stroke(){this.strokes++;return this} destroy(){}
+    }}
+  })}}};
+  const unmount=runInNewContext(guide+"\ninstallGuide()",{
+    mod,tt:{subscribe(){}},document:{documentElement:root},
+    MutationObserver:class{
+      constructor(fn){notify=fn}
+      observe(el,opts){watched=[el,...opts.attributeFilter]}
+      disconnect(){disconnected=true}
+    },
+    active:()=>({run,world}),early:()=>true,knows:()=>ownsManual,
+    memberSlot:()=>false,nearestSect:()=>({length:13,points:[at,nearer]})
+  });
+  assert.deepEqual(watched,[root,"data-pntt-royal-lock"]);
+  assert.ok(graphic.visible&&graphic.strokes>0,"normal map draws the sect route");
+  const before=rendered;
+  lock=true;notify();cameraChange();
+  assert.equal(graphic.visible,false,"the sect line stays hidden while the trial map zooms");
+  assert.ok(rendered>before,"hiding the line refreshes the canvas");
+  lock=false;notify();
+  assert.ok(graphic.visible&&graphic.strokes>0,"the eligible route returns on exit");
+  lock=true;notify();ownsManual=true;lock=false;notify();
+  assert.equal(graphic.strokes,0,"a no-longer-eligible route does not reappear");
+  unmount();assert.ok(disconnected);
+}
+
+// The first trial turn uses the native automation without an extra click.
+{
+  const source=readFileSync(path.resolve(__dirname,"../game-ui.js"),"utf8");
+  const body=source.slice(source.indexOf("function pnttRoyalTrialSpeed("),source.indexOf("function pnttRoyalTrialResult("));
+  let selected,scheduled,choice;
+  const nativeAuto=runInNewContext(body+"\npnttRoyalTrialSpeed",{
+    j:{useState(initial){return [selected??initial,next=>{selected=next}]},useEffect(fn){fn()}},
+    Se:()=>({env:{content:{}}}),Xpe:()=>action=>{choice=action},
+    Y$e:()=>({loai:"ket_luot"}),Zfi:{},
+    setTimeout(fn){scheduled=fn;return 1},clearTimeout(){},
+    l:{jsx:(_tag,props)=>props,jsxs:(_tag,props)=>props}
+  });
+  const first=nativeAuto({s:{},busy:false,paused:false});
+  assert.equal(first.children[0].children,"Tốc độ ×5");
+  assert.equal(first.children[1]["aria-pressed"],true);
+  scheduled();assert.equal(choice.loai,"ket_luot");
+  first.children[1].onClick();
+  scheduled=null;
+  nativeAuto({s:{},busy:false,paused:false});
+  assert.equal(scheduled,null,"Dừng tự đánh leaves manual controls intact");
+}
+
+// A rapid actor change must render only the incoming image in the trial;
+ // reduced-motion can suppress animationend and otherwise leave the old image.
+{
+  const source=readFileSync(path.resolve(__dirname,"../game-ui.js"),"utf8");
+  const body=source.slice(source.indexOf("function ndt("),source.indexOf("function d3n("));
+  const portrait=runInNewContext(body+"\nndt",{
+    j:{useState(){return [{cur:"old.webp",old:"older.webp"},()=>assert.fail("the trial does not keep old layers")]}},
+    l:{jsx:(tag,props)=>({tag,...props})}
+  });
+  const actor=portrait({src:"current.webp",name:"Nhân vật",instant:true});
+  assert.equal(actor.tag,"img");assert.equal(actor.src,"current.webp");assert.equal(actor.className,"chan-dung");
+}
+
+// Trial victory has no loot or continuation screen; losses keep the normal exit.
+{
+  const source=readFileSync(path.resolve(__dirname,"../game-ui.js"),"utf8");
+  const result=source.slice(source.indexOf("function pnttRoyalTrialResult("),source.indexOf("function Qpe(",source.indexOf("function pnttRoyalTrialResult(")));
+  let scheduled, ended=0;
+  const component=runInNewContext(result+"\npnttRoyalTrialResult",{
+    j:{useEffect(effect){scheduled=effect}},
+    l:{jsx:(tag,props)=>({tag,...props}),jsxs:(tag,props)=>({tag,...props})}
+  });
+  assert.equal(component({s:{ketThuc:"thang"},end:()=>ended++}),null);
+  scheduled();assert.equal(ended,1);
+  const loss=component({s:{ketThuc:"thua",nhatKy:[]},end:()=>ended++});
+  scheduled();assert.equal(ended,1);
+  assert.equal(loss.children[0].children,"Thua trận");
+}
 class Element {
   constructor(doc,tag) {
     this.doc=doc;this.tagName=tag;this.children=[];this.attributes=new Map();this.listeners=new Map();this.dataset={};this.style={};this.open=false;this.disabled=false;this.textContent="";
@@ -99,9 +193,21 @@ function createFixture(reducedMotion=true) {
   assert.equal(d().dataset.ptPhase,"succession");
   d().find(e=>e.className==="trial-enthrone").click();assert.equal(plays,1,"movie starts synchronously in the choice gesture");
   await flush();assert.equal(d().dataset.ptPhase,"reveal");
-  const words=d().find(e=>e.className==="trial-words");assert.equal(words.textContent,"Ta muốn làm HOÀNG ĐẾ");
+  const words=d().find(e=>e.className==="trial-words");assert.equal(words.attributes.get("aria-label"),"Ta muốn làm HOÀNG ĐẾ");
+  const embers=d().find(e=>e.className==="trial-fire");
+  assert.equal(embers.attributes.get("aria-hidden"),"true");
+  assert.equal(embers.children.length,2);
+  assert.ok(embers.children.every(e=>e.tagName==="video"&&e.muted&&e.hasAttribute("playsinline")&&e.src.endsWith(".mp4")&&e.poster.endsWith(".jpg")));
+  const messageLine=words.children[0];
+  await advance();
+  assert.equal(messageLine.textContent,"T");
+  for(let i=1;i<PHRASE.length;i++){
+    await advance();
+    assert.equal(messageLine.textContent,PHRASE.slice(0,i+1),"type exactly one character at a time");
+  }
+  await advance();
   const seen=[];
-  for(let i=0;i<4;i++){seen.push(d()?.dataset.ptPhase);await advance();}
+  for(let i=0;i<3;i++){seen.push(d()?.dataset.ptPhase);await advance();}
   assert.ok(seen.includes("return"));
   assert.equal(await p,true);
   assert.equal(d(),null);
@@ -120,13 +226,40 @@ function createFixture(reducedMotion=true) {
   const N=actual.doc.createElement("canvas");actual.map.append(N);
   let restored=0,framed=0;
   const live=actual.api.start({world,run,claim:()=>true,play:()=>false,
-    nativeMap:{frame(t){framed++;assert.equal(t.id,"nearer");return ()=>{restored++}},project:()=>[344,252]}});
+    nativeMap:{frame(t){framed++;assert.equal(t.id,"nearer");return ()=>{restored++}},project:()=>[344,252],
+      manors(t){assert.equal(t.id,"nearer");return [{name:"Phủ Lâm",tier:"Thế gia",detail:"Trúc Cơ"},{name:"Thế lực trong thành",detail:"2 phủ"}]},
+      palace(){return {members:[{name:"Lý Thi",title:"Quốc sư"}]}}}});
   await actual.flush();
   assert.equal(actual.d().dataset.ptNative,"true");
   assert.equal(actual.d().find(e=>e.attributes.get("class")==="trial-world"),null);
   assert.equal(framed,1);
   const marker=actual.d().find(e=>e.className==="trial-capital");
+  const msg=actual.d().find(e=>e.className?.includes("trial-city-notice"));
+  assert.match(msg.className,/hud-khung hud-encounter co-tranh/);
+  assert.ok(msg&&msg.find(e=>e.textContent==="Hãy đánh vào Hoàng thành, ta sẽ giúp ngươi lên vị trí đó…"));
+  assert.ok(msg.hasAttribute("aria-hidden")&&!msg.hasAttribute("data-pt-visible"));
+  assert.equal(marker.disabled,true);
+  assert.ok(actual.delays.includes(3000));
+  await actual.advance();
+  assert.ok(msg.hasAttribute("data-pt-visible")&&!msg.hasAttribute("aria-hidden"));
+  assert.ok(actual.delays.includes(8650),"give players eight seconds to read after the fade");
+  marker.click();
+  assert.equal(actual.d().dataset.ptPhase,"map");
+  await actual.advance();
+  assert.ok(!msg.hidden&&!msg.hasAttribute("data-pt-visible")&&marker.disabled,"keep the popup mounted during its fade-out");
+  assert.ok(actual.delays.includes(700));
+  await actual.advance();
+  assert.ok(msg.hidden&&!marker.disabled);
   assert.equal(actual.doc.activeElement,marker);
+  assert.equal(marker.attributes.get("aria-label"),"Chọn Đế Đô");
+  assert.equal(marker.children.length,3,"pin, label, and one instruction arrow");
+  const mapArrow=marker.find(e=>e.attributes.get("class")?.includes("trial-guide-arrow-map"));
+  assert.equal(mapArrow.find(e=>e.tagName==="path").attributes.get("fill"),"#dc303a");
+  assert.equal(marker.find(e=>e.tagName==="img")?.src,"/img/node/kinh_do.webp");
+  assert.equal(marker.find(e=>e.className==="trial-native-pin-label")?.textContent,"Đế Đô");
+  assert.match(marker.attributes.get("style"),/background:none!important/,"global ink styling must not paint the hit area");
+  assert.equal(actual.d().find(e=>e.attributes.get("class")==="trial-guide-end"),null,"no extra endpoint highlight");
+  assert.equal(marker.find(el=>el.textContent===nearer.ten),null,"do not duplicate the capital name on the map");
   assert.equal(marker.style.left,"344px");assert.equal(marker.style.top,"252px");
   assert.equal(actual.b().disabled,true);
   let blocked=0;
@@ -136,17 +269,28 @@ function createFixture(reducedMotion=true) {
   marker.click();assert.equal(actual.d().dataset.ptPhase,"city");
   const palace=actual.d().find(e=>e.className?.includes("trial-palace-entry"));
   assert.equal(palace.textContent,"Hoàng thành");
+  assert.ok(palace.find(e=>e.attributes.get("class")?.includes("trial-guide-arrow-palace")));
   const city=actual.d().find(e=>e.className?.includes("trial-city"));
-  const msg=actual.d().find(e=>e.className==="trial-city-notice");
-  assert.ok(msg&&!msg.hidden&&msg.find(e=>e.textContent==="Hãy đánh vào Hoàng thành, ta sẽ giúp ngươi lên vị trí đó…"));
   assert.ok(!city.contains(msg),"announcement is in a separate popup");
-  assert.equal(palace.disabled,true);
-  await actual.advance();
-  assert.ok(msg.hidden&&!palace.disabled);
+  assert.ok(msg.hidden&&!palace.disabled,"the opening message does not interrupt the city a second time");
   assert.ok(actual.d().find(e=>e.attributes.get("class")==="trial-guide-route")?.attributes.get("d")?.startsWith("M "));
-  for(const omitted of ["Phủ đệ","Thường nhật","Người ở đây","Thăm dò","Rời đi","Xin cung phụng","Rời khỏi"])assert.ok(!city.find(e=>e.textContent===omitted));
-  palace.click();assert.equal(actual.b().textContent,"Đánh vào Hoàng thành");
-  assert.equal(actual.doc.activeElement,actual.b());
+  const group=city.find(e=>e.className==="phu-group");
+  assert.ok(group.find(e=>e.tagName==="div"&&e.textContent==="Phủ đệ"),"the section stays expanded and is not a toggle");
+  assert.ok(group.find(e=>e.textContent==="Phủ Lâm")?.disabled);
+  assert.ok(group.find(e=>e.textContent==="Thế lực trong thành")?.disabled);
+  for(const omitted of ["Thường nhật","Người ở đây","Thăm dò","Rời đi","Xin cung phụng","Rời khỏi"])assert.ok(!city.find(e=>e.textContent===omitted));
+  palace.click();assert.equal(actual.d().dataset.ptPhase,"palace");
+  const royalPopup=actual.d().find(e=>e.className?.includes("co-tranh trial-palace"));
+  const ink=royalPopup.find(e=>e.className==="trial-court-ink trial-ink-block");
+  assert.ok(ink.find(e=>e.textContent==="Lý Thi"));
+  assert.ok(royalPopup.find(e=>e.className==="trial-palace-story trial-ink-block")?.find(e=>e.className==="trial-palace-note"));
+  const pool=e=>e.attributes.get("class")==="trial-ink-pool";
+  const storyInk=royalPopup.find(e=>e.className==="trial-palace-story trial-ink-block").find(pool);
+  assert.ok(ink.find(pool)&&storyInk);
+  assert.notEqual(ink.find(pool).attributes.get("viewBox"),storyInk.attributes.get("viewBox"));
+  const siege=royalPopup.find(e=>e.className?.includes("trial-siege"));
+  assert.equal(siege.textContent,"Đánh vào Hoàng thành");
+  assert.equal(actual.doc.activeElement,siege);
   assert.ok(actual.d().find(e=>e.className==="trial-combat").hidden);
   for(const omitted of ["Xin cung phụng","Rời khỏi"])assert.ok(!actual.d().find(e=>e.textContent===omitted));
   const siegeClick=actual.d().listeners.get("click");
@@ -155,11 +299,12 @@ function createFixture(reducedMotion=true) {
     siegeClick({target:other,preventDefault(){denied++},stopImmediatePropagation(){denied++}});
     assert.equal(denied,2,"only the siege button is actionable at the palace");
   }
-  siegeClick({target:actual.b(),preventDefault(){assert.fail("should allow the siege button")},stopImmediatePropagation(){}});
+  siegeClick({target:siege,preventDefault(){assert.fail("should allow the siege button")},stopImmediatePropagation(){}});
   assert.equal(actual.map.children[0],N);
-  for(let i=0;i<3;i++){actual.b().click();await actual.advance()}
+  siege.click();await actual.advance();
+  for(let i=0;i<2;i++){actual.b().click();await actual.advance()}
   actual.d().find(e=>e.className==="trial-enthrone").click();await actual.flush();
-  for(let i=0;i<4;i++)await actual.advance();
+  for(let i=0;i<4+PHRASE.length;i++)await actual.advance();
   assert.equal(await live,true);assert.equal(restored,1);
   assert.ok(!actual.map.hasAttribute("inert"));
   assert.equal(JSON.stringify(run),before);
@@ -181,10 +326,10 @@ function createFixture(reducedMotion=true) {
       }}});
     await native.flush();
     assert.equal(prepared,1);assert.equal(claims,1);
+    for(let i=0;i<3;i++)await native.advance();
     native.d().find(e=>e.className==="trial-capital").click();
-    await native.advance();
     native.d().find(e=>e.className?.includes("trial-palace-entry")).click();
-    native.b().click();
+    native.d().find(e=>e.className?.includes("trial-siege")).click();
     assert.equal(native.d().dataset.ptPhase,"native-battle");
     assert.equal(films,0);
     finish(win);
@@ -199,6 +344,8 @@ function createFixture(reducedMotion=true) {
       assert.match(story.textContent,/Quốc sư đã bại, hôn quân bị đuổi xuống đài/);
       assert.equal(emperor.textContent,"Lên làm Hoàng Đế");
       assert.equal(yieldBtn.textContent,"Nhường ngôi cho người khác");
+      assert.equal(yieldBtn.attributes.get("style"),undefined,"secondary choice inherits the same ink background");
+      assert.ok(box.find(e=>e.className==="trial-succession-list")?.find(e=>e===emperor));
       for(const label of ["Rời đi","Bỏ chạy","Trở về"])assert.ok(!box.find(e=>e.textContent===label));
       const key=native.events.get("keydown");
       const ev=(key,target)=>({key,target,type:"keydown",preventDefault(){},stopImmediatePropagation(){}});
@@ -216,21 +363,25 @@ function createFixture(reducedMotion=true) {
       emperor.click();assert.equal(films,1);
       await native.flush();
       assert.equal(native.d().dataset.ptPhase,"movie");
-      assert.deepEqual(native.delays,[],"the 15-second beat cannot start before video ends");
+      assert.deepEqual(native.delays,[],"the phrase cannot start before video ends");
       endFilm();
       await native.flush();
       assert.equal(native.d().dataset.ptPhase,"reveal");
       assert.equal(native.d().hasAttribute("data-pt-words"),false);
       await native.advance();
       assert.equal(native.d().hasAttribute("data-pt-words"),true);
+      for(let i=0;i<PHRASE.length;i++)await native.advance();
+      assert.equal(native.d().find(e=>e.className==="trial-typed-line").textContent,PHRASE);
       await native.advance();
       assert.equal(native.d().hasAttribute("data-pt-words"),false);
+      assert.equal(native.d().find(e=>e.className==="trial-typed-line").textContent,PHRASE,"finished letters stay present during the fade");
+      assert.equal(native.d().dataset.ptPhase,"reveal","the veil stays black while the words fade out");
       assert.equal(restored,0);
       await native.advance();
-      assert.equal(native.d().dataset.ptPhase,"return");
+      assert.equal(native.d().dataset.ptPhase,"return","the map starts fading in only after the words disappear");
       assert.equal(restored,1);
       assert.ok(native.map.hasAttribute("inert"),"wait for the map fade before enabling controls");
-      assert.deepEqual(native.delays,[650,18300,3360,3560]);
+      assert.deepEqual(native.delays,[650,...Array(PHRASE.length).fill(85),6000,1260,3560]);
       await native.advance();
     }
     await native.flush();
@@ -250,11 +401,11 @@ function createFixture(reducedMotion=true) {
     const deferred=delayed.api.start(delayedOpts);
     await delayed.flush();
     assert.equal(delayed.d().dataset.ptPhase,"map");assert.equal(spent,0);
+    for(let i=0;i<3;i++)await delayed.advance();
     delayed.d().find(e=>e.className==="trial-capital").click();
-    await delayed.advance();
     delayed.d().find(e=>e.className?.includes("trial-palace-entry")).click();
     assert.equal(spent,0);
-    delayed.b().click();
+    delayed.d().find(e=>e.className?.includes("trial-siege")).click();
     await delayed.flush();
     assert.equal(fightStarted,1);assert.equal(spent,0);
     if(phaseOfExit==="battle"){
@@ -274,9 +425,13 @@ function createFixture(reducedMotion=true) {
         assert.equal(delayed.d().hasAttribute("data-pt-words"),true);
         if(phaseOfExit==="phrase")delayed.events.get("pagehide")();
         else{
-          await delayed.advance(); // words still fading away
           assert.equal(spent,0);
-          await delayed.advance(); // end of words
+          for(let i=0;i<PHRASE.length;i++)await delayed.advance();
+          assert.equal(spent,0);
+          await delayed.advance(); // words begin fading against the black veil
+          assert.equal(delayed.d().hasAttribute("data-pt-words"),false);
+          assert.equal(spent,0,"a partially faded phrase cannot spend the trial");
+          await delayed.advance(); // only now can the black veil fade
           assert.equal(spent,1);
           assert.equal(delayed.d().dataset.ptPhase,"return");
           await delayed.advance();
@@ -286,6 +441,79 @@ function createFixture(reducedMotion=true) {
     assert.equal(await deferred,phaseOfExit==="completed");
     assert.equal(spent,phaseOfExit==="completed"?1:0);
   }
+  const offscreen=createFixture();
+  let shift=0,restores=0,zoom=[],drags=[];
+  const offscreenRun=offscreen.api.start({world,run,claim:()=>true,play:()=>false,nativeMap:{
+    frame(){return ()=>{if(shift)restores++}},
+    project(row){return row.id==="nearer"?[1400+shift,350]:[344+shift,252]},
+    bounds:()=>({left:0,top:0,right:800,bottom:600}),
+    zoomAt:(...args)=>zoom.push(args),
+    panBy:(...args)=>{drags.push(args);shift+=args[0];}
+  }});
+  await offscreen.flush();for(let i=0;i<3;i++)await offscreen.advance();
+  const edge=offscreen.d().find(e=>e.className==="trial-capital");
+  assert.equal(shift,0,"mounting the guide must not move the camera");
+  let dragBlocked=0;
+  const pointer=(type,target,x,y,pointerType="mouse")=>offscreen.d().listeners.get(type)({
+    target,button:0,buttons:1,isPrimary:true,pointerId:42,pointerType,clientX:x,clientY:y,detail:1,
+    preventDefault(){dragBlocked++},stopImmediatePropagation(){}
+  });
+  pointer("pointerdown",edge,100,100);
+  pointer("pointermove",edge,103,102);
+  assert.deepEqual(drags,[],"a small wobble remains a click");
+  pointer("pointermove",edge,120,90);
+  pointer("pointerup",edge,120,90);
+  const beforeDragClick=dragBlocked;
+  pointer("click",edge,120,90);
+  assert.equal(dragBlocked,beforeDragClick+1,"dragging on the endpoint cannot open it");
+  assert.deepEqual(drags,[[20,-10]]);
+  pointer("pointerdown",offscreen.d(),20,40,"touch");
+  pointer("pointermove",offscreen.d(),30,50,"touch");
+  pointer("pointerup",offscreen.d(),30,50,"touch");
+  assert.deepEqual(drags,[[20,-10],[10,10]],"one finger moves the camera");
+  const touch=(type,n)=>offscreen.d().listeners.get(type)({type,touches:[{clientX:20,clientY:40},{clientX:n,clientY:40}],preventDefault(){},stopImmediatePropagation(){}});
+  offscreen.d().listeners.get("wheel")({target:offscreen.d(),clientX:120,clientY:130,deltaY:-120,deltaMode:0,preventDefault(){},stopImmediatePropagation(){}});
+  assert.equal(zoom.length,1);assert.deepEqual(zoom[0].slice(0,2),[120,130]);assert.ok(zoom[0][2]>1);
+  touch("touchstart",40);touch("touchmove",60);
+  assert.deepEqual(zoom[1],[40,40,2]);
+  assert.equal(offscreen.d().dataset.ptPhase,"map");
+  assert.ok(edge.hasAttribute("data-pt-offscreen"),"no pin appears at the viewport edge");
+  assert.equal(edge.style.left,"1430px");
+  const line=offscreen.d().find(e=>e.attributes.get("class")==="trial-guide-route");
+  assert.match(line.attributes.get("d"),/L 1430 350$/,"the line keeps pointing to the real coordinates");
+  assert.equal(offscreen.d().find(e=>e.attributes.get("class")==="trial-guide-fog"),null);
+  edge.click();assert.equal(shift,30);assert.equal(offscreen.d().dataset.ptPhase,"map");
+  pointer("pointerdown",offscreen.d(),730,200);
+  pointer("pointermove",offscreen.d(),30,200);
+  pointer("pointerup",offscreen.d(),30,200);
+  assert.equal(edge.style.left,"730px","the pin follows the drag without waiting a frame");
+  assert.match(line.attributes.get("d"),/L 730 350$/);
+  assert.ok(!edge.hasAttribute("data-pt-offscreen"),"the marker appears at the real destination");
+  edge.click();assert.equal(offscreen.d().dataset.ptPhase,"city");
+  offscreen.events.get("pagehide")();
+  assert.equal(await offscreenRun,false);assert.equal(restores,1);
+  const synced=createFixture();
+  let cameraX=0,present,detached=0;
+  const syncedTrial=synced.api.start({world,run,claim:()=>true,play:()=>false,nativeMap:{
+    frame(){},project:p=>[p.x+cameraX,p.y],
+    onPaint(fn){present=fn;return ()=>{detached++;present=null}},
+    panBy(dx){cameraX+=dx}
+  }});
+  await synced.flush();
+  const syncedPin=synced.d().find(e=>e.className==="trial-capital");
+  for(const [type,clientX] of [["pointerdown",50],["pointermove",100]]){
+    synced.d().listeners.get(type)({target:synced.d(),button:0,buttons:1,pointerId:1,pointerType:"mouse",clientX,clientY:50,
+      preventDefault(){},stopImmediatePropagation(){}});
+  }
+  assert.equal(cameraX,50);
+  for(let i=0;i<3;i++)await synced.advance();
+  assert.equal(syncedPin.style.left,"20px","the overlay must not move ahead of a skipped canvas frame");
+  present();
+  assert.equal(syncedPin.style.left,"70px","the overlay updates at the presented map frame");
+  syncedPin.click();
+  assert.equal(detached,1,"leaving the map detaches the canvas callback");
+  synced.events.get("pagehide")();
+  assert.equal(await syncedTrial,false);
   const notReady=createFixture();
   assert.equal(await notReady.api.start({world,run,play(){},claim(){assert.fail("Unready combat may not spend the trial")},
     nativeMap:{prepareCombat:()=>null}}),false);

@@ -6,7 +6,8 @@
   const SVG = "http://www.w3.org/2000/svg";
   const DEFAULT_MAP = "/core/canh-gioi/ui/dia-do-10x/nui-may-v1.webp";
   const TIMEOUT = 4200;
-  const POST_FILM = Object.freeze({black:650, textFade:3300, hold:15000, mapFade:3500});
+  const POST_FILM = Object.freeze({black:650, keyStep:85, textFade:1200, hold:6000, mapFade:3500});
+  const OPENING_NOTICE = Object.freeze({delay:3000, fade:650, hold:8000});
   let session = null;
   let keyShield = null, pointerShield = null;
   // Registered while the standalone script is loading, before the game binds
@@ -74,6 +75,77 @@
     } catch { return null; }
   }
 
+  function fitFigure(box,source,ink,sideWidth,sideHeight,mirrored=false){
+    if(!box.width||!box.height||!source.width||!source.height||!sideWidth||sideHeight<=4)return null;
+    const drawn=Math.min(box.width/source.width,box.height/source.height);
+    const inkHeight=(ink.bottom-ink.top)*drawn,inkWidth=(ink.right-ink.left)*drawn;
+    if(inkHeight<=0||inkWidth<=0)return null;
+    const scale=Math.min(8,(sideHeight-4)/inkHeight,sideWidth*.96/inkWidth);
+    const center=((ink.left+ink.right)/2-source.width/2)*drawn;
+    const feet=(source.height-ink.bottom)*drawn;
+    return {scale,x:center*scale*(mirrored?1:-1),y:feet*scale-2};
+  }
+  function watchBattleFigures(doc,mount){
+    if(!host.ResizeObserver||!host.MutationObserver)return ()=>{};
+    const bounds=new Map(),images=new Map();
+    const selector=".san-anh > img.chan-dung";
+    function measure(img){
+      const width=img.naturalWidth,height=img.naturalHeight;
+      if(!width||!height)return null;
+      const src=img.currentSrc||img.src;
+      if(bounds.has(src))return bounds.get(src);
+      let ink={left:0,top:0,right:width,bottom:height};
+      try{
+        const c=doc.createElement("canvas"),ratio=Math.min(1,256/Math.max(width,height));
+        const w=c.width=Math.max(1,Math.round(width*ratio)),h=c.height=Math.max(1,Math.round(height*ratio));
+        const ctx=c.getContext("2d",{willReadFrequently:true});
+        ctx.drawImage(img,0,0,w,h);
+        const alpha=ctx.getImageData(0,0,w,h).data;
+        let left=w,top=h,right=-1,bottom=-1;
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+          if(alpha[(y*w+x)*4+3]<38)continue;
+          left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+        }
+        if(right>=left&&bottom>=top)ink={left:left*width/w,top:top*height/h,right:(right+1)*width/w,bottom:(bottom+1)*height/h};
+      }catch{/* images without readable alpha still fit by their natural bounds */}
+      if(bounds.size>=48)bounds.delete(bounds.keys().next().value);
+      bounds.set(src,ink);
+      return ink;
+    }
+    function update(img){
+      const area=img.parentElement,ink=measure(img);
+      if(!area||!ink)return;
+      const fit=fitFigure({width:img.clientWidth,height:img.clientHeight},{width:img.naturalWidth,height:img.naturalHeight},
+        ink,area.clientWidth,area.clientHeight,!!area.closest(".san-nguoi.left"));
+      if(!fit)return;
+      img.style.setProperty("--pt-figure-scale",fit.scale.toFixed(4));
+      img.style.setProperty("--pt-figure-x",fit.x.toFixed(2)+"px");
+      img.style.setProperty("--pt-figure-y",fit.y.toFixed(2)+"px");
+    }
+    const size=new host.ResizeObserver(()=>{for(const img of images.keys())update(img);});
+    function scan(){
+      const current=new Set(mount.querySelectorAll(selector));
+      for(const [img,ready] of images)if(!current.has(img)){
+        img.removeEventListener("load",ready);size.unobserve(img);images.delete(img);
+      }
+      for(const img of current){
+        if(!images.has(img)){
+          const ready=()=>update(img);images.set(img,ready);
+          img.addEventListener("load",ready);size.observe(img);
+        }
+        update(img);
+      }
+    }
+    const changes=new host.MutationObserver(scan);
+    changes.observe(mount,{childList:true,subtree:true,attributes:true,attributeFilter:["src"]});
+    size.observe(mount);scan();
+    return ()=>{
+      changes.disconnect();size.disconnect();
+      for(const [img,ready] of images)img.removeEventListener("load",ready);
+      images.clear();bounds.clear();
+    };
+  }
+
   function installStyle(doc) {
     if (doc.getElementById(STYLE_ID)) return;
     const css = doc.createElement("style");
@@ -83,7 +155,6 @@
 #pntt-royal-trial::backdrop{background:#08090b}
 html[data-pntt-royal-lock] :is(#hud,#map,#pn-map-parchment),
 html[data-pntt-royal-lock] :is(#hud,#map,#pn-map-parchment) *{pointer-events:none!important}
-html[data-pntt-royal-lock]:has(#pntt-royal-trial[data-pt-native]:is([data-pt-phase=map],[data-pt-phase=city])) #hud{visibility:hidden!important}
 #pntt-royal-trial:not([open]){display:none}
 #pntt-royal-trial button{font:inherit;line-height:1.2;cursor:pointer}
 #pntt-royal-trial button:focus-visible{outline:2px solid #faf3d5;outline-offset:4px}
@@ -118,55 +189,99 @@ html[data-pntt-royal-lock]:has(#pntt-royal-trial[data-pt-native]:is([data-pt-pha
 #pntt-royal-trial[data-pt-phase=return] .trial-head,#pntt-royal-trial[data-pt-phase=return] .trial-panel,#pntt-royal-trial[data-pt-phase=return] .trial-world,#pntt-royal-trial[data-pt-phase=return] .trial-panelscreen{visibility:hidden}
 #pntt-royal-trial[data-pt-phase=return] {background:transparent}
 #pntt-royal-trial[data-pt-phase=return]::backdrop{background:transparent}
-#pntt-royal-trial[data-pt-phase=return] .trial-veiling{transition:opacity var(--pt-map-fade) ease-in-out}
-#pntt-royal-trial .trial-words{margin:0 1.5rem;text-align:center;color:#fbf8ee;font-size:clamp(1.32rem,4.4vw,3rem);letter-spacing:.04em;opacity:0;filter:blur(.25rem);transform:translateY(6px);transition-property:opacity,filter,transform;transition-duration:var(--pt-text-fade);transition-timing-function:ease-in-out}
-#pntt-royal-trial[data-pt-words] .trial-words{opacity:1;filter:blur(0);transform:none}
+#pntt-royal-trial[data-pt-phase=return] .trial-veiling{transition:opacity var(--pt-map-fade) ease-in-out!important}
+/* Real footage, feathered into black so the phrase keeps its contrast. */
+#pntt-royal-trial .trial-fire{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+#pntt-royal-trial:is([data-pt-phase=reveal],[data-pt-phase=return]) .trial-fire{display:block}
+#pntt-royal-trial .trial-fire-edge{position:absolute;display:block;bottom:-2%;width:48%;height:clamp(140px,40dvh,420px);object-fit:cover;object-position:center bottom;pointer-events:none;mix-blend-mode:screen;opacity:.93;-webkit-mask-image:radial-gradient(ellipse 94% 97% at 20% 100%,#000 28%,#000d 54%,transparent 97%);mask-image:radial-gradient(ellipse 94% 97% at 20% 100%,#000 28%,#000d 54%,transparent 97%)}
+#pntt-royal-trial .trial-fire-edge--left{left:-2%}
+#pntt-royal-trial .trial-fire-edge--right{right:-2%;height:clamp(134px,37dvh,390px);transform:scaleX(-1);opacity:.83}
+@media(max-width:600px){#pntt-royal-trial .trial-fire-edge{width:54%;height:32dvh}#pntt-royal-trial .trial-fire-edge--right{height:28dvh}}
+#pntt-royal-trial .trial-words{position:relative;z-index:2;display:grid;width:max-content;margin:0 1rem;text-align:left;white-space:nowrap;color:#fbf8ee!important;font-size:clamp(1.05rem,4.4vw,3rem);letter-spacing:.04em;opacity:0;transition:opacity var(--pt-text-fade) ease-in-out!important}
+#pntt-royal-trial .trial-words::before{content:attr(aria-label);grid-area:1/1;visibility:hidden}
+#pntt-royal-trial .trial-typed-line{grid-area:1/1;color:inherit!important}
+#pntt-royal-trial[data-pt-words] .trial-words{opacity:1;transition:none!important}
 @keyframes pntt-trial-cloud{from{transform:translateX(-1.5%)}to{transform:translateX(2.5%)}}
 @media(max-height:470px){#pntt-royal-trial .trial-panel{padding:.65rem .9rem}#pntt-royal-trial .trial-fort{width:min(42vw,260px);margin:0 0 14vh}#pntt-royal-trial .trial-head{top:.55rem}}
 html body #pntt-royal-trial[data-pt-native],html body #pntt-royal-trial[data-pt-native]::backdrop{background:transparent!important}
-#pntt-royal-trial[data-pt-native] .trial-guide-fog{display: none; position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#pntt-royal-trial[data-pt-native]:is([data-pt-phase=map],[data-pt-phase=city]) .trial-guide-fog{display:block}
+#pntt-royal-trial[data-pt-native] .trial-guide{display: none; position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#pntt-royal-trial[data-pt-native][data-pt-phase=map]{touch-action:none;cursor:grab}
+#pntt-royal-trial[data-pt-native][data-pt-phase=map] .trial-guide{display:block}
 #pntt-royal-trial[data-pt-native][data-pt-phase=map] :is(.trial-head,.trial-panel){position:absolute;width:1px;height:1px;overflow:hidden;padding:0;border:0;clip:rect(0 0 0 0);white-space:nowrap}
-#pntt-royal-trial .trial-guide-cloudwash{opacity:.18;filter:grayscale(.82) blur(9px);animation:pntt-trial-cloud 17s ease-in-out infinite alternate}
-#pntt-royal-trial :is(.trial-guide-route-shadow,.trial-guide-route){fill:none;stroke-dasharray:7 6;stroke-linecap:round;vector-effect:non-scaling-stroke}
-#pntt-royal-trial .trial-guide-route-shadow{stroke:#5e422b;stroke-width:4.2}
-#pntt-royal-trial .trial-guide-route{stroke:#ffe6a7;stroke-width:2.3}
-#pntt-royal-trial[data-pt-native] .trial-city{display:none}
+#pntt-royal-trial :is(.trial-guide-route-shadow,.trial-guide-route){fill:none;stroke-dasharray:8 7;stroke-linecap:round;vector-effect:non-scaling-stroke}
+#pntt-royal-trial .trial-guide-route-shadow{stroke:#482d22;stroke-opacity:.85;stroke-width:5}
+#pntt-royal-trial .trial-guide-route{stroke:#ffd486;stroke-width:2.45}
+#pntt-royal-trial[data-pt-native] :is(.trial-city,.trial-palace){display:none}
+#pntt-royal-trial[data-pt-native][data-pt-phase=palace] .trial-palace{position:absolute;display:flex;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 30px);z-index:3;box-sizing:border-box;padding:1rem;overflow:auto;color:var(--muc,#29231e)}
+#pntt-royal-trial .trial-palace.co-tranh{--mv-art-size:cover!important;--mv-art-y:top;--mv-veil:linear-gradient(180deg,#fbfbf954 0%,#fbfbf99c 30%,#fbfbf9cf 100%)!important}
+#pntt-royal-trial[data-pt-phase=palace] .trial-panel{display:none}
+#pntt-royal-trial .trial-palace .trial-siege{position:relative;text-align:left;padding:.5rem 3rem .5rem .9rem;width:100%;min-height:38px}
+#pntt-royal-trial .trial-ink-block{position:relative;isolation:isolate;background:transparent;color:#221d19;text-shadow:0 1px 1px #fff9ef90}
+#pntt-royal-trial .trial-ink-pool{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.30}
+#pntt-royal-trial .trial-ink-bleed{filter:blur(2px)}
+#pntt-royal-trial .trial-court-ink{margin:.45rem 0 .58rem;padding:1.85rem clamp(1.08rem,4vw,1.65rem)}
+#pntt-royal-trial .trial-court-ink .hud-noi-nhom{margin:.15rem 0 .36rem .66rem;color:#241e1a;font-weight:700;letter-spacing:.13em}
+#pntt-royal-trial .trial-court-ink .phu-nguoi{margin:0}
+#pntt-royal-trial .trial-court-ink :is(.trial-court-member,.ppl-name){color:#241e1a}
+#pntt-royal-trial .trial-court-ink .trial-court-member .hud-phu{color:#352d28;opacity:1}
+#pntt-royal-trial .trial-palace-story{margin:.48rem 0 .74rem;padding:1.07rem clamp(1.55rem,5vw,2rem)}
+#pntt-royal-trial .trial-palace-story-title{display:block;margin:0 0 .22rem;color:#382b24;font-weight:750;font-size:.72rem;letter-spacing:.13em;text-transform:uppercase}
+#pntt-royal-trial .trial-palace .trial-palace-note{margin:0;color:#241e1a;font:600 clamp(.88rem,2.8vw,1.02rem)/1.46 Georgia,'Times New Roman',serif}
+#pntt-royal-trial .trial-palace .trial-court-member{display:flex;flex-wrap:wrap;gap:.4rem .6rem;align-items:baseline;padding:.15rem 0}
+#pntt-royal-trial .trial-palace .trial-court-member::before{content:none}
 #pntt-royal-trial[data-pt-native][data-pt-phase=city] .trial-city{position:absolute;display:block;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 30px);z-index:3;box-sizing:border-box;padding:1rem;color:var(--muc,#29231e);overflow:auto}
 #pntt-royal-trial .trial-city .hud-noi-trai{padding:.2rem .1rem .7rem}
 #pntt-royal-trial .trial-city-notice[hidden]{display:none!important}
-#pntt-royal-trial .trial-city-notice{position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:min(390px,calc(100vw - 36px));padding:1.04rem 1.28rem;border:1px solid #8c6c42;border-radius:3px;background:#f9f2df;text-align:center;box-shadow:0 0 0 5px #f9f2dfaf,0 8px 35px #1a160f55;animation:pntt-trial-notice .24s ease-out both}
-#pntt-royal-trial .trial-city-notice p{font:600 1rem/1.5 Georgia,'Times New Roman',serif;margin:0;color:#4c341b!important}
+#pntt-royal-trial .trial-city-notice{position:absolute;display:block;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:min(430px,calc(100vw - 32px));padding:1.38rem 1.6rem;text-align:center;opacity:0;pointer-events:none;transition:opacity var(--pt-notice-fade) ease-in-out!important}
+#pntt-royal-trial .trial-city-notice[data-pt-visible]{opacity:1}
+#pntt-royal-trial .trial-city-notice p{font:600 1rem/1.6 Georgia,'Times New Roman',serif;margin:0;color:var(--muc,#222)}
 @keyframes pntt-trial-notice{0%{opacity:0;transform:translate(-50%,-45%)}100%{opacity:1;transform:translate(-50%,-50%)}}
 #pntt-royal-trial .trial-city .trial-city-list{margin:.35rem 0 .15rem;padding-left:1.55rem;list-style:decimal}
-#pntt-royal-trial .trial-city .trial-palace-entry{width:100%;min-height:38px;text-align:left;padding:.45rem .85rem;color:#fff3d5!important}
+#pntt-royal-trial .trial-city .trial-palace-entry{position:relative;width:100%;min-height:38px;text-align:left;padding:.45rem 3rem .45rem .85rem;color:#fff3d5!important}
+#pntt-royal-trial .trial-guide-arrow{--pt-arrow-angle:45deg;--pt-arrow-shift:translate(-50%,-50%);position:absolute;display:block;pointer-events:none;z-index:1;overflow:visible;filter:drop-shadow(0 1px 2px #43161499);transform:var(--pt-arrow-shift) rotate(var(--pt-arrow-angle));animation:pntt-arrow-nudge 1.15s ease-in-out infinite}
+#pntt-royal-trial .trial-guide-arrow-map{width:28px;height:35px;left:calc(50% + 28px);top:calc(50% - 28px)}
+#pntt-royal-trial [data-pt-arrow-left] .trial-guide-arrow-map{--pt-arrow-angle:-45deg;left:calc(50% - 28px)}
+#pntt-royal-trial [data-pt-arrow-below] .trial-guide-arrow-map{--pt-arrow-angle:135deg;top:calc(50% + 28px)}
+#pntt-royal-trial [data-pt-arrow-below][data-pt-arrow-left] .trial-guide-arrow-map{--pt-arrow-angle:225deg}
+#pntt-royal-trial .trial-guide-arrow-palace{--pt-arrow-shift:translateY(-50%);width:25px;height:29px;top:calc(50% - 6px);right:.9rem}
+@keyframes pntt-arrow-nudge{0%,100%{transform:var(--pt-arrow-shift) rotate(var(--pt-arrow-angle)) translateY(-9px)}50%{transform:var(--pt-arrow-shift) rotate(var(--pt-arrow-angle)) translateY(3px)}}
+#pntt-royal-trial .trial-palace-entry:disabled .trial-guide-arrow-palace{display:none}
 #pntt-royal-trial[data-pt-native][data-pt-phase=city] .trial-panel{display:none}
 #pntt-royal-trial:not([data-pt-phase=native-battle]) .trial-native-battle{display:none}
 #pntt-royal-trial[data-pt-phase=native-battle] :is(.trial-head,.trial-panel){display:none}
 #pntt-royal-trial .trial-native-battle{position:absolute;inset:0;z-index:6}
+#pntt-royal-trial .trial-native-battle .san-khau{background-position:center center}
+@media(max-width:650px){#pntt-royal-trial .trial-native-battle .san-khau{background-size:100% 100%}}
+/* Fit the visible ink, not the empty transparent margins in each portrait.
+   Individual transforms do not replace the native mirroring or effects. */
+#pntt-royal-trial .trial-native-battle .san-anh > .chan-dung{object-position:center bottom;scale:var(--pt-figure-scale,1.5);translate:var(--pt-figure-x,0px) var(--pt-figure-y,0px);transform-origin:50% 100%}
 #pntt-royal-trial .trial-succession{display:none}
 #pntt-royal-trial:is([data-pt-phase=succession],[data-pt-phase=succession-plea]) .trial-panel{display:none}
 #pntt-royal-trial:is([data-pt-phase=succession],[data-pt-phase=succession-plea]) .trial-succession{display:flex;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;box-sizing:border-box;width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 30px);padding:1rem;overflow:auto;animation:pntt-trial-notice .24s ease-out both}
 #pntt-royal-trial .trial-succession li[hidden]{display:none!important}
 #pntt-royal-trial .trial-succession p{color:var(--muc,#252321);font:inherit;line-height:1.55}
-#pntt-royal-trial .trial-succession button:focus-visible{outline-color:currentColor}
+#pntt-royal-trial .trial-succession button:focus-visible{outline-color:#6b3328}
+#pntt-royal-trial .trial-succession-list{display:grid;gap:.48rem;margin:.7rem 0 .1rem}
+#pntt-royal-trial .trial-succession-list .lua-chon-nut{width:100%}
+#pntt-royal-trial .trial-succession :is(.trial-enthrone,.trial-yield){width:100%;min-height:66px;padding:.8rem 1.25rem;font:750 clamp(1.2rem,4.7vw,1.62rem)/1.22 Georgia,'Times New Roman',serif;letter-spacing:.025em;text-align:center}
+#pntt-royal-trial .trial-succession .trial-yield{font-size:.91rem}
 #pntt-royal-trial[data-pt-native] .trial-capital{display:none}
 #pntt-royal-trial[data-pt-native][data-pt-phase=map] .trial-capital{display:grid}
 #pntt-royal-trial[data-pt-native][data-pt-phase=map] .trial-action{display:none}
-#pntt-royal-trial .trial-capital{position:fixed;z-index:3;transform:translate(-50%,-50%);margin:0;padding:0!important;place-items:center;width:52px;height:52px;color:#fff9df;border-radius:50%!important;border:2px solid #fff2b0!important;background:transparent!important;background-image:none!important;box-shadow:0 0 0 5px #ffde763d,0 0 24px #ffda6bae;animation:pntt-capital-pulse 1.9s ease-in-out infinite}
-#pntt-royal-trial .trial-capital::before,#pntt-royal-trial .trial-capital::after{content:none!important;background:none!important}
-html body #pntt-royal-trial button.trial-capital{background:transparent!important;box-shadow:0 0 0 4px #ffde7660,0 0 14px #ffda6b8f!important}
-#pntt-royal-trial .trial-marker-icon{display:block;width:28px;height:28px;pointer-events:none;object-fit:contain}
-#pntt-royal-trial .trial-player{position:absolute;display:none;z-index:2;translate:-50% -50%;pointer-events:none;filter:drop-shadow(0 1px 2px #37271f85)}
-#pntt-royal-trial[data-pt-native][data-pt-phase=map] .trial-player{display:block}
-#pntt-royal-trial .trial-target-name{position:absolute;left:50%;top:calc(100% + 7px);transform:translateX(-50%);width:max-content;max-width:42vw;white-space:normal;text-align:center;font-weight:650;background:#201b13ed;color:#fff2be;border:1px solid #d8bb80;padding:.25rem .55rem;border-radius:.3rem;pointer-events:none}
+html body #pntt-royal-trial button.trial-capital{position:fixed;z-index:3;transform:translate(-50%,-50%);width:48px;height:48px;min-width:0!important;min-height:0!important;margin:0;padding:0!important;border:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;filter:none!important;animation:none!important;transition:none!important;outline:none!important;overflow:visible;cursor:pointer}
+html body #pntt-royal-trial button.trial-capital::before,html body #pntt-royal-trial button.trial-capital::after{content:none!important;background:none!important}
+/* Reveal only the destination pin; its button remains a transparent hit area. */
+#pntt-royal-trial .trial-native-pin{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);box-sizing:border-box;display:grid;place-items:center;width:23px;height:23px;background:#9a4b3c;border:1px solid #fff1db;outline:1px solid #984f3a;border-radius:4px;pointer-events:none}
+#pntt-royal-trial .trial-native-pin img{width:17px;height:17px;object-fit:contain;pointer-events:none}
+#pntt-royal-trial .trial-native-pin-label{position:absolute;top:calc(50% + 15px);left:50%;transform:translateX(-50%);color:#544434;font:600 11px/1.2 Georgia,serif;letter-spacing:0;white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px #fff8e8,0 -1px 2px #fff8e8,1px 0 2px #fff8e8,-1px 0 2px #fff8e8}
+#pntt-royal-trial :is(.trial-guide,.trial-guide-route,.trial-guide-route-shadow,.trial-native-pin,.trial-native-pin-label){animation:none!important;transition:none!important}
+#pntt-royal-trial .trial-capital[data-pt-offscreen]{visibility:hidden;pointer-events:none}
 #pntt-royal-trial .trial-finger{position:absolute;color:#fffdf2;transform:rotate(-28deg);pointer-events:none;filter:drop-shadow(0 1px 3px #271f19);overflow:visible}
-#pntt-royal-trial .trial-capital .trial-finger{left:calc(100% + 5px);top:4px}
 #pntt-royal-trial[data-pt-native] > .trial-finger{display:none}
 #pntt-royal-trial[data-pt-native]:is([data-pt-phase=battle],[data-pt-phase=choice]) > .trial-finger{display:block;z-index:3;left:calc(50% + 70px);bottom:calc(max(1rem,env(safe-area-inset-bottom)) + 21px)}
 #pntt-royal-trial[data-pt-native]:is([data-pt-phase=battle],[data-pt-phase=choice]) .trial-action{box-shadow:0 0 0 3px #ffe7876e,0 0 14px #ffd57e80}
-@keyframes pntt-capital-pulse{50%{box-shadow:0 0 0 9px #ffde762d,0 0 32px #ffda6bb9}}
-@media(prefers-reduced-motion:reduce){#pntt-royal-trial *{animation:none!important;transition-duration:.04s!important}}
+/* Keep the authored arrow and two opacity-only fades in this scene. */
+@media(prefers-reduced-motion:reduce){#pntt-royal-trial *:not(.trial-guide-arrow,.trial-words,.trial-veiling,.trial-city-notice){animation:none!important;transition-duration:.04s!important}}
 `;
     (doc.head || doc.documentElement).append(css);
   }
@@ -182,6 +297,38 @@ html body #pntt-royal-trial button.trial-capital{background:transparent!importan
     if (cls) el.className = cls;
     if (content) el.textContent = content;
     return el;
+  }
+
+  function aftermathFire(doc) {
+    const layer=html(doc,"div","trial-fire");
+    layer.setAttribute("aria-hidden","true");
+    const media=[
+      ["left","than-hong"],
+      ["right","ngon-lua"]
+    ].map(([side,name])=>{
+      const video=html(doc,"video","trial-fire-edge trial-fire-edge--"+side);
+      const path="/img/canh/nen/dang-co-"+name+"-v1";
+      video.setAttribute("muted","");
+      video.setAttribute("playsinline","");
+      video.setAttribute("disablepictureinpicture","");
+      video.setAttribute("disableremoteplayback","");
+      video.setAttribute("tabindex","-1");
+      video.setAttribute("preload","metadata");
+      video.muted=true;
+      layer.append(video);
+      return {video,path};
+    });
+    return {
+      layer,
+      prepare(){for(const {video,path} of media){
+        video.poster=path+".jpg";
+        video.src=path+".mp4";
+      }},
+      play(){for(const {video} of media){
+        try{video.play?.()?.catch?.(()=>{});}catch{/* Keep the real poster if autoplay is unavailable. */}
+      }},
+      stop(){for(const {video} of media)video.pause?.();}
+    };
   }
 
   function mapDisplay(doc, route, mapUrl) {
@@ -256,7 +403,7 @@ html body #pntt-royal-trial button.trial-capital{background:transparent!importan
     const priorFocus = doc.activeElement;
     const dialog = html(doc,"dialog");
     dialog.id = "pntt-royal-trial";
-    dialog.setAttribute("style",`--pt-text-fade:${POST_FILM.textFade}ms;--pt-map-fade:${POST_FILM.mapFade}ms`);
+    dialog.setAttribute("style",`--pt-text-fade:${POST_FILM.textFade}ms;--pt-map-fade:${POST_FILM.mapFade}ms;--pt-notice-fade:${OPENING_NOTICE.fade}ms`);
     dialog.dataset.ptPhase = "map";
     dialog.setAttribute("aria-modal", "true");
     dialog.setAttribute("aria-labelledby", "pntt-trial-title");
@@ -264,39 +411,31 @@ html body #pntt-royal-trial button.trial-capital{background:transparent!importan
     // The production tutorial is a transparent top-layer shield over the
     // actual running map. It does not swap the map, peg the fog or move a save.
     const { scene, pawn, start, ctl, end } = nativeMap?{}:mapDisplay(doc,route,mapUrl);
-    const fogLayer=svg(doc,"svg",{class:"trial-guide-fog","aria-hidden":"true"});
-    const fogId="pntt-royal-veil-mask", edgeId="pntt-royal-veil-edge", cloudId="pntt-royal-mist-pattern";
-    const defs=svg(doc,"defs"),cut=svg(doc,"mask",{id:fogId,maskUnits:"userSpaceOnUse",x:0,y:0,width:"100%",height:"100%"});
-    const edge=svg(doc,"filter",{id:edgeId,x:"-50%",y:"-45%",width:"200%",height:"190%"});
-    edge.append(svg(doc,"feGaussianBlur",{stdDeviation:6}));defs.append(edge);
-    const fogGradient=svg(doc,"linearGradient",{id:cloudId,x1:"0%",x2:"100%",y1:"0%",y2:"100%"});
-    for(const [offset,color] of [["0%","#c7cdd0"],["32%","#e6e8e7"],["70%","#dadfde"],["100%","#c1cbd0"]])
-      fogGradient.append(svg(doc,"stop",{offset,"stop-color":color}));
-    defs.append(fogGradient);
-    const personHole=svg(doc,"ellipse",{rx:17,ry:17,fill:"#000",filter:"url(#"+edgeId+")"});
-    const capitalHole=svg(doc,"ellipse",{rx:20,ry:20,fill:"#000",filter:"url(#"+edgeId+")"});
-    cut.append(svg(doc,"rect",{x:0,y:0,width:"100%",height:"100%",fill:"#fff"}),personHole,capitalHole);defs.append(cut);
-    const fogGroup=svg(doc,"g",{mask:"url(#"+fogId+")"});
-    fogGroup.append(svg(doc,"rect",{x:0,y:0,width:"100%",height:"100%",fill:"url(#"+cloudId+")",opacity:".24"}));
-    const vapor=svg(doc,"g",{class:"trial-guide-cloudwash"});
-    for(const [x,y,w,h,i] of [[0,0,70,36,2],[31,12,69,48,1],[-9,42,83,38,3],[25,59,81,48,5]])
-      vapor.append(svg(doc,"image",{href:"/img/realm_fx/drift_cloud_"+i+".webp",x:x+"%",y:y+"%",width:w+"%",height:h+"%",preserveAspectRatio:"none"}));
-    fogGroup.append(vapor);
+    // No overlay fog: keep the saved terrain and exploration mask as-is.
+    const guide=svg(doc,"svg",{class:"trial-guide","aria-hidden":"true"});
     const pathShadow=svg(doc,"path",{class:"trial-guide-route-shadow"});
     const pathInk=svg(doc,"path",{class:"trial-guide-route"});
-    fogLayer.append(defs,fogGroup,pathShadow,pathInk);
+    guide.append(pathShadow,pathInk);
     const target=html(doc,"button","trial-capital");
     target.type="button";
-    target.setAttribute("aria-label","Chọn "+route.target.name);
-    const point=html(doc,"img","trial-marker-icon");
-    point.src="/img/node/kinh_do.webp";point.alt="";
-    const playerPin=html(doc,"img","trial-marker-icon trial-player");
-    playerPin.src="/img/ui/player_marker.webp";playerPin.alt="Vị trí của bạn";
-    const label=html(doc,"span","trial-target-name",route.target.name);
+    // This is only a hit area over the native map pin, never an ink button.
+    // Inline transparency also takes it out of the older global brush rules.
+    target.setAttribute("style","background:none!important;border:0!important;outline:0!important;box-shadow:none!important");
+    target.setAttribute("aria-label","Chọn Đế Đô");
+    const pin=html(doc,"span","trial-native-pin");
+    const pinIcon=html(doc,"img");
+    pinIcon.src="/img/node/kinh_do.webp";pinIcon.alt="";
+    pin.setAttribute("aria-hidden","true");pin.append(pinIcon);
+    const pinLabel=html(doc,"span","trial-native-pin-label","Đế Đô");
+    pinLabel.setAttribute("aria-hidden","true");
+    const redArrow=kind=>{
+      const arrow=svg(doc,"svg",{viewBox:"0 0 28 36",class:"trial-guide-arrow trial-guide-arrow-"+kind,"aria-hidden":"true"});
+      arrow.append(svg(doc,"path",{d:"M9 2H19V18H26L14 33 2 18H9Z",fill:"#dc303a",stroke:"#fff8e8","stroke-width":"2.5","stroke-linejoin":"round"}));
+      return arrow;
+    };
+    target.append(pin,pinLabel,redArrow("map"));
     const hand=(size=22)=>svg(doc,"svg",{viewBox:"0 0 24 24",width:size,height:size,class:"trial-finger","aria-hidden":"true"});
-    const finger=hand();
     const handshape=()=>svg(doc,"path",{d:"M9 12V5a2 2 0 0 1 4 0v6l1-.7 2 .3 2 .8 2 .9v5a4 4 0 0 1-4 4h-3a5 5 0 0 1-4-2.1l-4-5.6a1.8 1.8 0 0 1 2.8-2.2l1.2 1.1",fill:"#fff2c9",stroke:"#332919","stroke-width":"1.5","stroke-linejoin":"round"});
-    finger.append(handshape());target.append(finger,point,label);
     const buttonHand=hand();buttonHand.append(handshape());
     const head = html(doc,"div","trial-head");
     head.append(html(doc,"span","","Bản chơi thử • không đổi tiến trình"));
@@ -304,9 +443,8 @@ html body #pntt-royal-trial button.trial-capital{background:transparent!importan
     const title = html(doc,"h2");title.id="pntt-trial-title";
     const note = html(doc,"p");note.id="pntt-trial-note";note.setAttribute("aria-live","polite");
     const button = html(doc,"button","trial-action");button.type="button";
-    // Reuse the location popup's native structural classes and city art.
-    // Static view: never call openPlace/leavePlace or populate the city with
-    // non-tutorial rows from the live save.
+    // Use the native location styling and a read-only list of manors.
+    // Never call openPlace/leavePlace or attach non-tutorial actions.
     const city=html(doc,"section","hud-khung hud-encounter hud-noi co-tranh trial-city");
     city.setAttribute("style","--tranh:url(/img/canh/nen/kinh_do.webp)");
     city.setAttribute("aria-label",route.target.name);
@@ -314,15 +452,110 @@ html body #pntt-royal-trial button.trial-capital{background:transparent!importan
     const cityTitle=html(doc,"div","hud-noi-dau");
     cityTitle.append(html(doc,"span","ten",route.target.name),html(doc,"span","hud-phu","Kinh đô"));
     cityLeft.append(cityTitle);
-    const cityNotice=html(doc,"aside","trial-city-notice");
+    const cityNotice=html(doc,"aside","hud-khung hud-encounter co-tranh trial-city-notice");
+    cityNotice.setAttribute("style","--tranh:url(/img/canh/nen/kinh_do.webp)");
     cityNotice.setAttribute("role","status");cityNotice.setAttribute("aria-live","polite");cityNotice.hidden=true;
     cityNotice.append(html(doc,"p","","Hãy đánh vào Hoàng thành, ta sẽ giúp ngươi lên vị trí đó…"));
     const cityBody=html(doc,"div","hud-noi-cuon");
+    const manorGroup=html(doc,"div","phu-group");
     const cityList=html(doc,"ol","trial-city-list");
+    manorGroup.append(html(doc,"div","hud-noi-nhom","Phủ đệ"),cityList);
     const cityRow=html(doc,"li");
     const cityButton=html(doc,"button","phu-de-dong hoang-thanh trial-palace-entry","Hoàng thành");
     cityButton.type="button";
-    cityRow.append(cityButton);cityList.append(cityRow);cityBody.append(cityList);city.append(cityLeft,cityBody);
+    cityButton.append(redArrow("palace"));
+    cityRow.append(cityButton);cityList.append(cityRow);cityBody.append(manorGroup);city.append(cityLeft,cityBody);
+    function showManors(){
+      let rows;
+      try{rows=nativeMap?.manors?.(route.target);}catch{return;}
+      if(!Array.isArray(rows))return;
+      for(const row of rows){
+        if(!row?.name)continue;
+        const item=html(doc,"li");
+        const control=html(doc,"button","phu-de-dong",row.name);
+        control.type="button";control.disabled=true;
+        if(row.tier)control.append(html(doc,"span","phu-chip",row.tier));
+        if(row.detail)control.append(html(doc,"span","phu-ghi",row.detail));
+        item.append(control);cityList.append(item);
+      }
+    }
+    const palace=html(doc,"section","hud-khung hud-encounter hud-noi phu-de co-tranh trial-palace");
+    palace.setAttribute("style","--tranh:url(/img/canh/nen/kinh_do.webp)");
+    palace.setAttribute("aria-label","Hoàng thành");
+    const palaceTop=html(doc,"div","hud-noi-trai");
+    const palaceTitle=html(doc,"div","hud-noi-dau");
+    const palaceTown=html(doc,"span","hud-phu",route.target.name);
+    palaceTitle.append(html(doc,"span","ten","Hoàng thành"),palaceTown);
+    const palaceSummary=html(doc,"div","phu-tom");
+    palaceTop.append(palaceTitle,palaceSummary);
+    const palaceBody=html(doc,"div","hud-noi-cuon");
+    const palaceInfo=html(doc,"div","hud-noi-cot");
+    palaceBody.append(palaceInfo);
+    const siege=html(doc,"button","phu-de-dong hoang-thanh trial-siege","Đánh vào Hoàng thành");
+    siege.type="button";siege.append(redArrow("palace"));
+    const siegeRow=html(doc,"li");siegeRow.append(siege);
+    const palaceActions=html(doc,"ol");palaceActions.append(siegeRow);
+    palaceBody.append(html(doc,"div","hud-noi-nhom","Việc trong cung"),palaceActions);
+    palace.append(palaceTop,palaceBody);
+    function pooledInk(kind){
+      const list=kind==="list";
+      const ink=svg(doc,"svg",{class:"trial-ink-pool",viewBox:list?"0 0 540 310":"0 0 540 112",preserveAspectRatio:"none","aria-hidden":"true"});
+      // Broad, overlapping deposits, not a stretched horizontal button stroke.
+      const pools=list?[
+        "M22 52C16 34 41 21 75 16C110 7 149 18 182 12C227 4 255 16 302 11C349 7 394 16 425 12C455 5 485 14 501 31C514 45 504 60 514 72C522 85 515 105 523 123C534 143 524 166 530 183C534 207 514 221 518 242C522 263 506 283 478 288C449 295 409 285 383 293C356 305 315 293 285 298C251 307 222 287 192 293C157 303 129 294 95 291C67 292 29 284 28 263C20 252 29 233 18 222C8 211 15 195 12 185C4 171 18 155 12 138C6 119 16 106 14 91C10 69 23 68 22 52Z",
+        "M32 46C48 24 83 29 108 22C151 13 205 20 246 20C280 20 310 14 344 19C392 26 410 15 455 22C486 26 507 36 506 61L512 221C510 259 489 282 452 278C412 275 390 286 354 284C310 283 281 293 238 283C198 277 164 291 119 280C90 275 53 288 39 262C22 235 27 183 25 148C23 112 17 77 32 46Z"
+      ]:[
+        "M17 51C14 42 27 38 25 31C23 19 49 13 73 15C104 18 135 7 164 11C203 18 228 10 270 9C303 4 323 19 348 14C386 5 401 14 433 10C462 7 489 15 504 26C519 29 511 42 520 49C532 57 515 63 522 71C528 84 508 95 482 96C454 101 432 93 404 98C361 108 330 94 299 102C262 110 239 96 210 100C179 103 149 95 117 99C91 104 62 98 47 93C21 89 23 79 17 72C10 67 11 57 17 51Z",
+        "M28 39C42 22 67 26 93 25C136 21 162 18 207 23C244 24 273 14 307 19C342 27 377 17 407 20C452 22 495 18 506 37C516 48 506 62 508 72C491 90 458 85 421 91C392 93 365 86 330 93C289 96 264 86 229 92C198 96 169 87 135 91C96 94 70 88 46 86C19 79 27 55 28 39Z"
+      ];
+      ink.append(
+        svg(doc,"path",{class:"trial-ink-bleed",d:pools[0],fill:"#5d5551",stroke:"#736862","stroke-width":"5",opacity:".36"}),
+        svg(doc,"path",{d:pools[0],fill:"#514a47","fill-opacity":".70"}),
+        svg(doc,"path",{d:pools[1],fill:"#494442","fill-opacity":".90"}),
+        svg(doc,"path",{d:list?
+          "M13 71Q6 97 13 114M32 25Q52 12 81 14M420 6Q457 2 484 18M520 76Q534 100 526 122M29 233Q14 252 24 264M134 296Q151 302 177 297M478 294Q502 281 515 264":
+          "M19 29Q34 13 58 16M103 7Q125 4 149 10M478 11Q499 14 513 27M22 78Q32 96 64 97M302 108Q330 104 343 105M488 102Q508 95 515 87",
+          fill:"none",stroke:"#372c28","stroke-width":"1.2","stroke-linecap":"round",opacity:".48"})
+      );
+      return ink;
+    }
+    function showPalace(){
+      if(dialog.dataset.ptPhase!=="city")return;
+      let info=null;
+      try{info=nativeMap?.palace?.(route.target);}catch{/* allow the siege without optional court details */}
+      const summary=html(doc,"div","hang");
+      summary.append(html(doc,"span","phu-chip",info?.tierName||"Hoàng tộc"));
+      if(info?.town)palaceTown.textContent=info.town;
+      if(info?.levelName)summary.append(html(doc,"span","","Thế: "+info.levelName));
+      palaceSummary.append(summary);
+      const court=info?.court;
+      if(court?.dynasty)palaceSummary.append(html(doc,"div","phu-trieu",court.dynasty+(court.year!=null?" · năm thứ "+court.year:"")));
+      const members=(info?.members??[]).filter(row=>row?.name);
+      if(members.length){
+        const list=html(doc,"ol","phu-nguoi");
+        for(const row of members.slice(0,8)){
+          const item=html(doc,"li","trial-court-member");
+          item.append(html(doc,"span","ppl-name",row.name));
+          const detail=[row.title,row.realmName].filter(Boolean).join(" · ");
+          if(detail)item.append(html(doc,"span","hud-phu",detail));
+          list.append(item);
+        }
+        const ink=html(doc,"section","trial-court-ink trial-ink-block");
+        ink.append(pooledInk("list"),html(doc,"div","hud-noi-nhom","Người trong cung ("+(members.length>8?"8/":"")+members.length+")"),list);
+        palaceInfo.append(ink);
+      }
+      const story=html(doc,"aside","trial-palace-story trial-ink-block");
+      story.append(pooledInk("story"),html(doc,"strong","trial-palace-story-title","Chuyện trước điện"),html(doc,"p","trial-palace-note",turns[0].sentence));
+      palaceInfo.append(story);
+      step("palace","Hoàng thành",turns[0].sentence,"",null);
+      siege.focus({preventScroll:true});
+    }
+    siege.onclick=()=>{
+      if(dialog.dataset.ptPhase!=="palace"||siege.disabled)return;
+      siege.disabled=true;
+      if(fight)enterNativeBattle();
+      else host.setTimeout(()=>{if(alive)attackGate(1);},fullTime(335));
+    };
     const combat = html(doc,"div","trial-combat");
     combat.hidden=true;
     const combatant=(label,maximum)=>{
@@ -343,7 +576,7 @@ html body #pntt-royal-trial button.trial-capital{background:transparent!importan
     const successionTitle=html(doc,"span","ten","Ngôi vị Tân Quân");successionTitle.id="pntt-succession-title";
     successionHead.append(successionTitle,html(doc,"span","hud-phu",route.target.name));
     const successionText=html(doc,"p");successionText.id="pntt-succession-text";successionText.setAttribute("aria-live","polite");
-    const successionList=html(doc,"ol");
+    const successionList=html(doc,"ol","trial-succession-list");
     function successorOption(css,label){
       const row=html(doc,"li"), group=html(doc,"div","lua-chon-hang"), actions=html(doc,"div","lua-chon-nut");
       const control=html(doc,"button",css,label);control.type="button";
@@ -356,13 +589,19 @@ html body #pntt-royal-trial button.trial-capital{background:transparent!importan
     const battleMount = html(doc,"div","trial-native-battle");
     battleMount.tabIndex=-1;
     const veiling = html(doc,"div","trial-veiling");
-    const words = html(doc,"div","trial-words","Ta muốn làm HOÀNG ĐẾ");
-    words.setAttribute("aria-live","polite");
+    const phrase = "Ta muốn làm HOÀNG ĐẾ";
+    const words = html(doc,"div","trial-words");
+    words.setAttribute("role","status");
+    words.setAttribute("aria-label",phrase);
     words.setAttribute("aria-hidden","true");
-    veiling.append(words);
+    const typedLine=html(doc,"span","trial-typed-line");
+    typedLine.setAttribute("aria-hidden","true");
+    words.append(typedLine);
+    const fire=aftermathFire(doc);
+    veiling.append(fire.layer,words);
     if(nativeMap){
       dialog.dataset.ptNative="true";
-      dialog.append(fogLayer,head,panel,city,playerPin,target,buttonHand,cityNotice,battleMount,succession,veiling);
+      dialog.append(guide,head,panel,city,palace,target,buttonHand,cityNotice,battleMount,succession,veiling);
     }else dialog.append(scene,fort.view,head,panel,succession,veiling);
     doc.body.append(dialog);
 
@@ -374,32 +613,52 @@ html body #pntt-royal-trial button.trial-capital{background:transparent!importan
       const el = doc.getElementById(id);
       if (el && !el.hasAttribute("inert")) { el.setAttribute("inert","");muted.push(el); }
     }
-    let alive = true, motion = 0, settle, pinnedFrame=0, restoreView, cancelBattle, cancelVisiblePause;
+    let alive = true, motion = 0, settle, pinnedFrame=0, stopGuidePaint, restoreView, cancelBattle,stopBattleFigures, cancelVisiblePause;
     const isSuccession=()=>dialog.dataset.ptPhase==="succession"||dialog.dataset.ptPhase==="succession-plea";
     const activeControls=()=>isSuccession()?(yieldThrone.row.hidden?[enthrone.control]:[enthrone.control,yieldThrone.control]):
-      [nativeMap&&dialog.dataset.ptPhase==="map"?target:nativeMap&&dialog.dataset.ptPhase==="city"?cityButton:button];
+      [nativeMap&&dialog.dataset.ptPhase==="map"?target:dialog.dataset.ptPhase==="city"?cityButton:dialog.dataset.ptPhase==="palace"?siege:button];
     const activeControl=()=>activeControls()[0];
+    let offscreen=false,lastGuideKey="";
+    function paintGuide(){
+      if(!alive||dialog.dataset.ptPhase!=="map")return;
+      const [x,y]=nativeMap.project(route.target),[ox,oy]=nativeMap.project(route.origin);
+      if(![x,y,ox,oy].every(Number.isFinite))return;
+      const bounds=nativeMap.bounds?.();
+      offscreen=!!bounds&&(x<bounds.left||x>bounds.right||y<bounds.top||y>bounds.bottom);
+      const arrowBelow=!!bounds&&y<bounds.top+55;
+      const arrowLeft=!!bounds&&x>bounds.right-54;
+      const key=[x,y,ox,oy,offscreen,arrowBelow,arrowLeft].join("|");
+      if(key===lastGuideKey)return;
+      lastGuideKey=key;
+      // Use the real projected coordinates even outside the viewport.
+      // Let the viewport clip the line, never invent a destination near its edge.
+      if(offscreen)target.setAttribute("data-pt-offscreen","");else target.removeAttribute("data-pt-offscreen");
+      if(arrowBelow)target.setAttribute("data-pt-arrow-below","");else target.removeAttribute("data-pt-arrow-below");
+      if(arrowLeft)target.setAttribute("data-pt-arrow-left","");else target.removeAttribute("data-pt-arrow-left");
+      target.style.left=x+"px";target.style.top=y+"px";
+      const dx=x-ox,dy=y-oy,length=Math.hypot(dx,dy);
+      const start=length?Math.min(8,length*.16)/length:0;
+      const d="M "+(ox+dx*start)+" "+(oy+dy*start)+" L "+x+" "+y;
+      pathShadow.setAttribute("d",d);pathInk.setAttribute("d",d);
+    }
     function trackTarget(){
       if(!alive||dialog.dataset.ptPhase!=="map")return;
-      const [x,y]=nativeMap.project(route.target), [ox,oy]=nativeMap.project(route.origin);
-      if([x,y,ox,oy].every(Number.isFinite)){
-        target.style.left=x+"px";target.style.top=y+"px";
-        personHole.setAttribute("cx",ox);personHole.setAttribute("cy",oy-31);
-        capitalHole.setAttribute("cx",x);capitalHole.setAttribute("cy",y);
-        const nearby=Math.hypot(x-ox,y-oy)<12;
-        const startY=oy-(nearby?46:22),dx=x-ox,dy=y-startY;
-        playerPin.style.left=ox+"px";playerPin.style.top=startY+"px";
-        const d="M "+ox+" "+startY+" Q "+(ox+dx*.5-dy*.13)+" "+(startY+dy*.5+dx*.13)+" "+x+" "+y;
-        pathShadow.setAttribute("d",d);pathInk.setAttribute("d",d);
-      }
+      paintGuide();
       pinnedFrame=host.requestAnimationFrame?.(trackTarget)??0;
     }
+    function detachGuide(){
+      if(pinnedFrame)host.cancelAnimationFrame?.(pinnedFrame);
+      pinnedFrame=0;
+      stopGuidePaint?.();stopGuidePaint=undefined;
+    }
+    const updateGuideFallback=()=>{if(!stopGuidePaint)paintGuide();};
     const done = new Promise(resolve => { settle = resolve; });
     const clear = result => {
       if (!alive) return;
       alive = false;
       if (motion) host.cancelAnimationFrame?.(motion);
-      if(pinnedFrame)host.cancelAnimationFrame?.(pinnedFrame);
+      detachGuide();
+      stopBattleFigures?.();stopBattleFigures=undefined;
       cancelBattle?.();
       cancelVisiblePause?.();
       resetCamera();
@@ -408,6 +667,7 @@ html body #pntt-royal-trial button.trial-capital{background:transparent!importan
       doc.documentElement.removeAttribute("data-pntt-royal-lock");
       host.removeEventListener?.("pagehide",onHide);
       if (dialog.open && typeof dialog.close === "function") dialog.close();
+      fire.stop();
       dialog.remove();
       for (const el of muted) el.removeAttribute("inert");
       if (priorFocus?.isConnected) priorFocus.focus?.({preventScroll:true});
@@ -489,14 +749,69 @@ html body #pntt-royal-trial button.trial-capital{background:transparent!importan
     host.addEventListener?.("pagehide",onHide,{once:true});
     // Inertness covers native game controls; the capture shield adds a
     // deterministic click gate even for other elements inside the dialog.
+    let drag=null, blockDragClick=false;
+    const onMap=()=>dialog.dataset.ptPhase==="map"&&typeof nativeMap?.panBy==="function";
+    dialog.addEventListener("pointermove",e=>{
+      if(!onMap()||!drag||e.pointerId!==drag.id)return;
+      if(e.pointerType==="mouse"&&!(e.buttons&1)){drag=null;return;}
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(!drag.active&&Math.hypot(dx,dy)<5)return;
+      if(!drag.active){
+        drag.active=true;blockDragClick=true;
+        try{dialog.setPointerCapture?.(e.pointerId);}catch{/* pointer is no longer active */}
+      }
+      nativeMap.panBy(dx,dy);updateGuideFallback();
+      drag.x=e.clientX;drag.y=e.clientY;
+      e.preventDefault();e.stopImmediatePropagation();
+    },{capture:true,passive:false});
+    dialog.addEventListener("pointercancel",e=>{if(drag?.id===e.pointerId)drag=null;},true);
     for(const type of ["pointerdown","pointerup","click","contextmenu","wheel"]){
       dialog.addEventListener(type,e=>{
         if(dialog.dataset.ptPhase==="native-battle"&&battleMount.contains(e.target))return;
-        if(isSuccession()&&type==="wheel"&&succession.contains(e.target))return;
+        if(onMap()){
+          if(type==="pointerdown"&&e.button===0&&e.isPrimary!==false){
+            blockDragClick=false;
+            drag={id:e.pointerId,x:e.clientX,y:e.clientY,active:false};
+          }
+          if(type==="pointerup"&&drag?.id===e.pointerId)drag=null;
+          if(type==="click"&&blockDragClick&&e.detail!==0){
+            blockDragClick=false;
+            e.preventDefault();e.stopImmediatePropagation();return;
+          }
+        }
+        if(type==="wheel"&&dialog.dataset.ptPhase==="map"&&nativeMap?.zoomAt){
+          const {clientX,clientY,deltaY,deltaMode}=e;
+          const dy=deltaY*(deltaMode===1?16:deltaMode===2?480:1);
+          if([clientX,clientY,dy].every(Number.isFinite)&&dy!==0){
+            nativeMap.zoomAt(clientX,clientY,Math.exp(-Math.max(-480,Math.min(480,dy))*.0015));updateGuideFallback();
+          }
+          e.preventDefault();e.stopImmediatePropagation();return;
+        }
+        if(type==="wheel"&&((isSuccession()&&succession.contains(e.target))||
+          (dialog.dataset.ptPhase==="city"&&city.contains(e.target))||
+          (dialog.dataset.ptPhase==="palace"&&palace.contains(e.target))))return;
         if(type!=="contextmenu"&&type!=="wheel"&&activeControls().some(control=>!control.disabled&&
           (e.target===control||control.contains?.(e.target))))return;
         e.preventDefault();e.stopImmediatePropagation();
       },{capture:true,passive:false});
+    }
+    // Pinching only adjusts the camera. Touch taps still pass through
+    // the same tutorial-action gate, never to the regular map or HUD.
+    if(nativeMap){
+      let pinch=0;
+      const syncPinch=e=>{
+        if(dialog.dataset.ptPhase!=="map"||e.touches.length!==2){pinch=0;return;}
+        blockDragClick=true;
+        drag=null;
+        const [a,b]=Array.from(e.touches),size=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+        if(e.type==="touchmove"&&pinch>3&&size>3){
+          nativeMap.zoomAt?.((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2,size/pinch);updateGuideFallback();
+        }
+        pinch=size;
+        e.preventDefault();e.stopImmediatePropagation();
+      };
+      for(const type of ["touchstart","touchmove","touchend","touchcancel"])
+        dialog.addEventListener(type,syncPinch,{capture:true,passive:false});
     }
     dialog.addEventListener("cancel",e=>e.preventDefault());
     dialog.addEventListener("close",()=>clear(false),{once:true});
@@ -514,16 +829,13 @@ html body #pntt-royal-trial button.trial-capital{background:transparent!importan
     function march() {
       if(nativeMap){
         if(dialog.dataset.ptPhase!=="map")return;
+        detachGuide();
         target.disabled=true;
-        cityButton.onclick=()=>{if(dialog.dataset.ptPhase==="city")attackGate(0);};
+        showManors();
+        cityButton.onclick=showPalace;
         step("city",route.target.name,"Chọn Hoàng thành.","",null);
-        cityButton.disabled=true;
-        cityNotice.hidden=false;
-        host.setTimeout(()=>{
-          if(!alive||dialog.dataset.ptPhase!=="city")return;
-          cityNotice.hidden=true;cityButton.disabled=false;
-          cityButton.focus({preventScroll:true});
-        },fullTime(4200,1300));
+        cityButton.disabled=false;
+        cityButton.focus({preventScroll:true});
         return;
       }
       step("walking","Theo đường nét đứt","Sương phủ địa đồ. Không có kỳ ngộ hay giao tranh dọc đường.","Đang đến Hoàng thành…");
@@ -565,14 +877,17 @@ html body #pntt-royal-trial button.trial-capital{background:transparent!importan
       button.disabled=true;
       dialog.dataset.ptPhase="native-battle";
       try{
+        stopBattleFigures=watchBattleFigures(doc,battleMount);
         cancelBattle=fight(battleMount,won=>{
           if(!alive)return;
+          stopBattleFigures?.();stopBattleFigures=undefined;
           cancelBattle=undefined;
           if(won)offerThrone();
           else step("choice","Hoàng thành chưa hạ","Trận thử đã kết thúc. Tiến trình của ngươi vẫn nguyên vẹn.","Trở về",()=>clear(false));
         });
         if(cancelBattle){battleMount.focus({preventScroll:true});return;}
       }catch(error){host.console?.warn("Không mở được trận Hoàng thành:",error);}
+      stopBattleFigures?.();stopBattleFigures=undefined;
       step("choice","Không mở được giao tranh","Tiến trình của ngươi vẫn nguyên vẹn.","Trở về",()=>clear(false));
     }
     const turns=[
@@ -583,8 +898,8 @@ html body #pntt-royal-trial button.trial-capital{background:transparent!importan
     ];
     function attackGate(stage) {
       const turn=turns[stage];
-      // The palace preview offers only the siege. Keep the city actions out
-      // of this screen and reveal the battle meters only after the siege starts.
+      // Fallback simulation only. The native trial enters from the separate
+      // Hoàng thành popup and immediately opens the normal combat renderer.
       combat.hidden=!!nativeMap&&stage===0;setPlayerHealth(turn.player);setPalaceHealth(turn.guards);
       if(stage===turns.length-1)return offerThrone();
       step("battle",stage===0?(nativeMap?"Hoàng thành":route.target.name):"Trận đánh Hoàng thành • "+stage+"/3",
@@ -604,19 +919,28 @@ html body #pntt-royal-trial button.trial-capital{background:transparent!importan
       dialog.setAttribute("aria-labelledby",title.id);dialog.setAttribute("aria-describedby",note.id);
       dialog.dataset.ptPhase="movie";
       panel.setAttribute("aria-hidden","true");
+      fire.prepare();
       try { await play(); } catch { /* The trial phrase still plays when media is unavailable. */ }
       if(!alive)return;
       dialog.dataset.ptPhase="reveal";
+      fire.play();
       await pauseWhileVisible(fullTime(POST_FILM.black,150));
       if(!alive)return;
       words.removeAttribute("aria-hidden");
       dialog.setAttribute("data-pt-words","");
-      // Hold at full opacity for 15 s, not counting the fade-in.
-      await pauseWhileVisible(fullTime(POST_FILM.textFade,40)+POST_FILM.hold);
+      // Update real text instead of hiding separately animated glyphs.
+      for(const letter of phrase){
+        typedLine.textContent+=letter;
+        await pauseWhileVisible(POST_FILM.keyStep);
+        if(!alive)return;
+      }
+      // The complete sentence stays visible throughout the reading beat.
+      await pauseWhileVisible(POST_FILM.hold);
       if(!alive)return;
       dialog.removeAttribute("data-pt-words");
       words.setAttribute("aria-hidden","true");
-      await pauseWhileVisible(fullTime(POST_FILM.textFade,40)+60);
+      // Keep the screen fully black until the words finish fading.
+      await pauseWhileVisible(POST_FILM.textFade+60);
       if(!alive)return;
       // Restore the saved map camera while still black. The trial never
       // changes save data; fade back to the original view, not a reset.
@@ -624,7 +948,7 @@ html body #pntt-royal-trial button.trial-capital{background:transparent!importan
       dialog.dataset.ptPhase="return";
       // Only completed viewing qualifies, even if the battle was won earlier.
       const recorded=claimOnFinish?tryClaim(claimOnFinish):Promise.resolve(true);
-      await pause(fullTime(POST_FILM.mapFade,40)+60);
+      await pause(POST_FILM.mapFade+60);
       clear(await recorded);
     }
 
@@ -638,10 +962,29 @@ html body #pntt-royal-trial button.trial-capital{background:transparent!importan
     if(nativeMap){
       try{restoreView=nativeMap.frame(route.target,route.origin);}
       catch{clear(false);return done;}
-      target.onclick=march;
-      step("map","Chọn Đế đô gần nhất","Bấm vào "+route.target.name+" trên bản đồ.","",null);
-      trackTarget();
-      target.focus({preventScroll:true});
+      target.onclick=()=>{if(!offscreen&&!target.disabled)march();};
+      step("map","Chọn Đế Đô gần nhất","Bấm vào Đế Đô trên bản đồ.","",null);
+      try{stopGuidePaint=nativeMap.onPaint?.(paintGuide);}catch{/* fallback for older canvas builds */}
+      if(stopGuidePaint)paintGuide();else trackTarget();
+      target.disabled=true;
+      cityNotice.setAttribute("aria-hidden","true");
+      cityNotice.hidden=false;
+      void (async()=>{
+        const onMap=()=>alive&&dialog.dataset.ptPhase==="map";
+        await pauseWhileVisible(OPENING_NOTICE.delay);
+        if(!onMap())return;
+        cityNotice.removeAttribute("aria-hidden");
+        cityNotice.setAttribute("data-pt-visible","");
+        await pauseWhileVisible(OPENING_NOTICE.fade+OPENING_NOTICE.hold);
+        if(!onMap())return;
+        cityNotice.setAttribute("aria-hidden","true");
+        cityNotice.removeAttribute("data-pt-visible");
+        await pauseWhileVisible(OPENING_NOTICE.fade+50);
+        if(!onMap())return;
+        cityNotice.hidden=true;
+        target.disabled=false;
+        if(!offscreen)target.focus({preventScroll:true});
+      })();
     }else step("map","Đường đến Hoàng thành","Sương phủ khắp địa đồ. Chỉ có một đường dẫn tới "+route.target.name+".","Đi đến "+route.target.name,march);
     return done;
   }
@@ -675,7 +1018,7 @@ html body #pntt-royal-trial button.trial-capital{background:transparent!importan
     return session;
   }
 
-  const api=Object.freeze({start,routeFor});
+  const api=Object.freeze({start,routeFor,fitFigure});
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   else host.PNTTRoyalTrial=api;
 })(typeof window==="undefined"?globalThis:window);
