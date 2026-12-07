@@ -27,14 +27,14 @@
     
     <meta name="mobile-web-app-capable" content="yes" />
 
-    <script type="importmap">{"imports":{"/assets/index-DM5DgIrd\u002ejs":"/assets/index-DM5DgIrd.js","/core/canh-gioi/main.js":"/core/canh-gioi/main.js?rev=ink-portraits-frontal-36"}}</script>
+    <script type="importmap">{"imports":{"/assets/index-DM5DgIrd\u002ejs":"/assets/index-DM5DgIrd.js","/core/canh-gioi/main.js":"/core/canh-gioi/main.js?rev=ink-legibility-pill-balance-v1"}}</script>
     <link rel="modulepreload" href="/assets/index-DM5DgIrd.js" />
     <script type="module">
       import("/assets/index-DM5DgIrd" + ".js");
     </script>
     <link rel="modulepreload" crossorigin href="/assets/react-dnKALbU0.js">
     <link rel="stylesheet" crossorigin href="/assets/index-_PYbmxn5.css">
-  <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="/doc-lo.svg"><link rel="stylesheet" href="/pham-nhan-title.css"><script src="/pham-nhan-updates.js?v=20261207-ink-portrait"></script>    <style id="pham-nhan-jade-theme">
+  <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="/doc-lo.svg"><link rel="stylesheet" href="/pham-nhan-title.css"><script src="/pham-nhan-updates.js?v=20261207-pill-ink"></script>    <style id="pham-nhan-jade-theme">
       /* Presentation only: keep the native view tree, event handlers and game state. */
       :root{
         --pn-ink:#142e2a; --pn-muted:#435b55; --pn-jade:#17604e;
@@ -290,25 +290,25 @@
 #hud > :is(.lang-pick,.mo-dau.ngay){background-color:#f3f1ed}
 #hud .lang-pick-box .lang-pick-hint{background:#fcfbf9cf}
 /* Buttons use the same brush; item/meridian cells, sliders and switches keep those controls' own graphics. */
-:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone){
-  background-color:transparent!important;background-image:var(--pn-brush)!important;
-  background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important;
+:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info){
+  background-color:transparent!important;background-image:var(--pn-brush),linear-gradient(#2b2a29,#2b2a29)!important;
+  background-position:center!important;background-size:100% 100%,calc(100% - 14px) calc(100% - 6px)!important;background-repeat:no-repeat!important;
   border-color:transparent!important;border-radius:4px!important;box-shadow:none!important;
   color:#fcfbf9!important;--muc:#fcfbf9;--chu-do:#fcfbf9;
   text-shadow:0 1px 1px #0006;
 }
-:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone) :is(.ui-icon,.phim,.ui-item-name){color:inherit}
-:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone):hover:not(:disabled,[aria-disabled=true]){filter:brightness(1.18)}
-:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone):is(.dang-chon,.chon,.dang-mo,[aria-selected=true],[aria-pressed=true]):not(:disabled){
+:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info) :is(.ui-icon,.phim,.ui-item-name){color:inherit}
+:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info):hover:not(:disabled,[aria-disabled=true]){filter:brightness(1.18)}
+:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info):is(.dang-chon,.chon,.dang-mo,[aria-selected=true],[aria-pressed=true]):not(:disabled){
   outline:1px solid #4c4a43;outline-offset:1px;
 }
-:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone):focus-visible{outline:2px solid #252523!important;outline-offset:2px}
-:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone):disabled,:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone)[aria-disabled=true]{opacity:.52}
+:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info):focus-visible{outline:2px solid #252523!important;outline-offset:2px}
+:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info):disabled,:is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info)[aria-disabled=true]{opacity:.77}
 @media(max-width:540px){
  #hud .lang-pick-box{--pn-cloud-size:70px}
 }
 @media(forced-colors:active){
- :is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone){background:ButtonFace!important;color:ButtonText!important;border-color:ButtonText!important;text-shadow:none}
+ :is(#hud#hud,body dialog, .crash-screen) :is(button,[role=button],input[type=button],input[type=submit]):not(.mod-sw,[role=switch],.bnv-o,.km-o,.ui-slot,.qm-node,[class*="slider-tick"],[style*="background"],[draggable=true],.qm-chore-inkstone,.character-rate-info){background:ButtonFace!important;color:ButtonText!important;border-color:ButtonText!important;text-shadow:none}
 }
 </style>
 <style id="pntt-painted-opening">
@@ -333,7 +333,7 @@
 </style>
 <link rel="stylesheet" href="/pntt-ink-frames.css?v=1">
 <script defer src="/pntt-popup-motion.js?v=2"></script>
-<link rel="stylesheet" href="/pntt-ink-portraits.css?v=2">
+<link rel="stylesheet" href="/pntt-ink-portraits.css?v=3">
 </head>
   <body>
     <!-- Màn tải: % theo mốc game hoàn tất, không dùng bộ đếm giả. -->

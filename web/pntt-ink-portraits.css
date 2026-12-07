@@ -9,3 +9,75 @@
 .pn-ink-grid button[hidden]{display:none!important}
 .pn-ink-grid-large img{width:min(68px,100%)}
 @media(max-width:370px){.pn-ink-grid-large{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Image choices are paper cards, not action brushes. Transparent ink art needs
+   a light backing and names must never straddle a ragged brush edge. */
+:is(#hud#hud, body dialog.pn-ink-portrait) .pn-ink-grid.pn-ink-grid > button {
+  grid-template-rows: auto minmax(2.5em,auto);
+  align-items: center;
+  align-content: start;
+  gap: 4px;
+  padding: 7px 5px 6px;
+  min-width: 0;
+  line-height: 1.28;
+  font-family: inherit;
+  font-weight: 650;
+  color: #202020 !important;
+  background: #fbfaf6 !important;
+  border: 1px solid #8b867c !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+:is(#hud#hud, body dialog.pn-ink-portrait) .pn-ink-grid.pn-ink-grid > button:is(:hover,[aria-pressed=true]) {
+  background: #ece9e1 !important;
+}
+:is(#hud#hud, body dialog.pn-ink-portrait) .pn-ink-grid.pn-ink-grid > button > span {
+  color: inherit !important;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.pn-ink-grid.pn-ink-grid img {
+  width: min(76px,100%);
+  border-radius: 2px;
+  object-position: center;
+  background: #f1eee6;
+  filter: brightness(1.13);
+}
+.pn-ink-preview {filter: brightness(1.10)}
+.pn-ink-filters button, .pn-ink-portrait header button, .pn-ink-options > button {min-height: 27px;padding-inline: .75em}
+#hud .bnv-giua img.km-nguoi.pn-ink-figure {
+  opacity: .40;
+  filter: brightness(1.10);
+  -webkit-mask-image: linear-gradient(to right,transparent 5%,#000 19%,#000 81%,transparent 95%),linear-gradient(#000 89%,transparent 99%);
+  mask-image: linear-gradient(to right,transparent 5%,#000 19%,#000 81%,transparent 95%),linear-gradient(#000 89%,transparent 99%);
+}
+#hud .bnv :is(.bnv-ds dt,.bnv-nho,.bnv-he-tieu,.bnv-tt-phu,.km-ky-hieu) {color: #3c3b38}
+#hud .bnv :is(.bnv-ds,.bnv-nho,.bnv-tt-phu,.km-ky-hieu) {font-size: max(12px,1em)}
+@media (forced-colors:active) {
+  :is(#hud#hud,body dialog.pn-ink-portrait) .pn-ink-grid.pn-ink-grid > button {
+    color: ButtonText !important;background: ButtonFace !important;border-color: ButtonText !important;
+  }
+  #hud .bnv :is(.bnv-ds dt,.bnv-nho,.bnv-he-tieu,.bnv-tt-phu,.km-ky-hieu) {color:CanvasText}
+}
+/* Keep text in the opaque middle of the long brushes. Inline values that
+   merely open an explanation should read like links, not dark pills. */
+#hud#hud .bnv .ui-collapse-nut,
+#hud#hud .bnv .ui-select {padding-inline: .65em;min-height: 20px}
+#hud#hud .bnv .character-rate-info {
+  background: none !important;
+  color: #242422 !important;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  text-shadow: none !important;
+}
+#hud#hud :is(button,[role=button]) .phim {
+  color: #262523 !important;
+  background-color: #faf9f5 !important;
+  border-color: #726e62 !important;
+  text-shadow: none !important;
+}
+@media (forced-colors:active) {
+  #hud#hud .bnv .character-rate-info {color: LinkText !important}
+  #hud#hud :is(button,[role=button]) .phim {color: ButtonText !important;background-color: ButtonFace !important;border-color: ButtonText !important}
+}

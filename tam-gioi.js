@@ -1038,6 +1038,83 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
   }
   // Item rework is separate from loot odds and world progression. Keep off for the stability release.
   const VKT_ENABLE_ITEM_REWORK=false;
+  // PNTT only: reduce the live item definitions, not save data or loot weights.
+  // Preserve the source grade separately so that rarity bands do not reroll a
+  // different item just because the same pill is now weaker.
+  const PNTT_PILL_SOURCE_GRADE=Symbol("pntt pill source grade");
+  const pnttLootGrade=row=>row?.[PNTT_PILL_SOURCE_GRADE]??row?.pham_cap;
+  const pnttHalf=n=>Number.isFinite(n)?n/2:n;
+  const pnttHalfWhole=n=>Number.isFinite(n)&&n!==0?Math.sign(n)*Math.ceil(Math.abs(n)/2):n;
+  const pnttPillDiscrete=new Set(["unlock_cell","heal_cell","recolor_cell"]);
+  const pnttPillScope=new Set(["canh_gioi","canh_gioi_toi_da","tieu_canh_gioi","if","nam","loi"]);
+  const PNTT_PILL_NOTE="Dược lực sau cân bằng được ghi ở mục hiệu quả bên dưới.";
+  function pnttReducePill(row){
+    if(row?.loai!=="dan_duoc"||PNTT_PILL_SOURCE_GRADE in row)return row;
+    const out={...row,pham_cap:Math.max(1,(Number(row.pham_cap)||1)-2),[PNTT_PILL_SOURCE_GRADE]:row.pham_cap??1};
+    let order=0;
+    const positive=[];
+    const kept=[];
+    function attribute(priority,drawback,save){(drawback?kept:positive).push({priority,order:order++,save});}
+    function healOrScope(key,value){
+      if(key==="heal_breakthrough_scar"||key==="hoi_nhan"||key==="dinh_nhan")return value;
+      if(pnttPillDiscrete.has(key))return value&&typeof value==="object"?
+        {...value,...Number.isFinite(value.so)?{so:pnttHalfWhole(value.so)}:{}}:pnttHalfWhole(value);
+      if(key==="tu_luyen"&&value&&typeof value==="object")
+        return {...value,nam:pnttHalf(value.nam),...Number.isFinite(value.he_so)?{he_so:1+pnttHalf(value.he_so-1)}:{}};
+      if(key==="duong_pham"&&value&&typeof value==="object")return {...value,nam:pnttHalf(value.nam)};
+      if(key==="pha_binh_canh"&&value&&typeof value==="object")return {...value,phan:pnttHalf(value.phan)};
+      return pnttHalf(value);
+    }
+    const dung=(row.dung??[]).map(entry=>{
+      const next={};
+      for(const [key,value] of Object.entries(entry??{})){
+        if(pnttPillScope.has(key)){next[key]=value;continue;}
+        if(key==="stat"&&value&&typeof value==="object"){
+          for(const [name,num] of Object.entries(value))
+            attribute(35,name==="tam_ma"&&num>0||name!=="tam_ma"&&num<0,
+              ()=>{(next.stat??={})[name]=pnttHalf(num);});
+          continue;
+        }
+        const priority={tho_nguyen:100,heal:95,pha_binh_canh:80,heal_breakthrough_scar:80,
+          duong_pham:76,tu_luyen:65,tu_vi:65,dinh_nhan:60,hoi_nhan:60,
+          unlock_cell:55,heal_cell:55,recolor_cell:55,tam_ma:45}[key]??40;
+        attribute(priority,key==="tam_ma"&&Number(value)>0,()=>{next[key]=healOrScope(key,value);});
+      }
+      return next;
+    });
+    const tran={};
+    for(const [key,value] of Object.entries(row.tran??{})){
+      const priority={bao_phat:85,khi_huyet:70,linh_luc:68}[key]??62;
+      attribute(priority,key==="thuong_the"&&value>0,()=>{
+        tran[key]=key==="bao_phat"||key==="thuong_the"?pnttHalfWhole(value):pnttHalf(value);
+      });
+    }
+    const dot_pha={};
+    for(const [key,value] of Object.entries(row.dot_pha??{})){
+      if(pnttPillScope.has(key)){dot_pha[key]=value;continue;}
+      attribute(key==="ti_le"?77:74,false,()=>{dot_pha[key]=key==="pham"?pnttHalfWhole(value):pnttHalf(value);});
+    }
+    if(row.tu_luyen){
+      const val=row.tu_luyen;
+      attribute(78,false,()=>{
+        out.tu_luyen=typeof val==="number"?pnttHalf(val):{...val,nam:pnttHalf(val.nam),toc_do:pnttHalf(val.toc_do)};
+      });
+      delete out.tu_luyen;
+    }
+    // Side effects belong to the remaining action, not to the list of bonuses:
+    // a sacrificial pill must not become a free buff merely by deleting its cost.
+    positive.sort((a,b)=>b.priority-a.priority||a.order-b.order).slice(0,Math.ceil(positive.length/2)).forEach(x=>x.save());
+    kept.forEach(x=>x.save());
+    const hasEffect=x=>Object.keys(x).some(k=>!pnttPillScope.has(k));
+    out.dung=dung.filter(hasEffect);
+    if(!out.dung.length)delete out.dung;
+    if(Object.keys(tran).length)out.tran=tran;else delete out.tran;
+    if(hasEffect(dot_pha))out.dot_pha=dot_pha;else delete out.dot_pha;
+    // Old prose hard-codes the pre-patch values and even removed effects.
+    // The native detail view computes the surviving values from this row.
+    if(out.mo_ta&&out.mo_ta!=="???"){out.mo_ta=PNTT_PILL_NOTE;delete out.goi_y;}
+    return out;
+  }
   const VKT_LATE_PILLS=[
     ["item.dinh_nhan_dan",0,false,3,"Hư Linh Phá Cảnh Đan",.055],
     ["item.hoi_nhan_dan",0,true,3,"Hư Linh Tụ Nguyên Đan",.32],
@@ -1260,7 +1337,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
           const changed=projected.notes.some(s=>!s.startsWith("Yêu cầu: "));
           info.mo_ta=[changed?null:info.mo_ta,`Bản ${R_LABEL[side]}.`,...projected.notes].filter(Boolean).join("\n");
         }
-        items.set(id,info);
+        items.set(id,namesOnly?pnttReducePill(info):info);
         if(info.day&&!linkedByRecipe.has(info.day))linkedByRecipe.set(info.day,info);
       }
       for(const [id,row] of Map.prototype.entries.call(recipes)){
@@ -1283,7 +1360,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       const row=tt.game.env.content.items.get(item);
       const rank=Number.isInteger(row?.canh_gioi)?row.canh_gioi:Number.isInteger(row?.pham_cap)?Math.max(0,row.pham_cap-1):null;
       const rankTitle=rank===null?"":upperItemTitleRank(upperItemRank(rank,min,ladder),sideBefore,min,ladder);
-      const label=rankTitle?"Phẩm "+rankTitle:null;
+      const label=rankTitle&&row?.loai!=="dan_duoc"?"Phẩm "+rankTitle:null;
       return {
         ...value,rows:value.rows.map(row=>row.map(s=>renameText(s,catalog))),
         extra:value.extra.map(text=>renameText(text,catalog)),
@@ -3031,7 +3108,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
   }
   function vktLongevityWorldGrade(ctx,row){
     const upper=isUpperMap(ctx.run?.banDo??ctx.world?.id);
-    const g=Number(row?.pham_cap);
+    const g=Number(pnttLootGrade(row));
     return Number.isInteger(g)&&g>0&&g<=(upper?7:6)&&!row?.bat_diet&&!row?.tag?.includes("bat_diet");
   }
   function installLongevityDrops(tt,mod){
@@ -3053,7 +3130,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
         all=[...Map.prototype.values.call(items)].filter(r=>vktIsLongevityPill(r)&&r.id&&!r.id.includes("~"));
         catalogue.set(items,{size:items.size,rows:all});
       }
-      const available=all.filter(row=>regular(ctx,row)&&(!isUpperMap(ctx.run?.banDo??ctx.world?.id)||Number(row.pham_cap)>=5));
+      const available=all.filter(row=>regular(ctx,row)&&(!isUpperMap(ctx.run?.banDo??ctx.world?.id)||Number(pnttLootGrade(row))>=5));
       if(!available.length)return;
       const rng=ctx.rngFor(MOD+":dan-tang-tho-loai");
       const i=Math.max(0,Math.min(available.length-1,Math.floor((rng?.next?.()??0)*available.length)));
@@ -3120,7 +3197,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       row?.id?.startsWith(PHAM_PILL_PREFIX)||row?.id?.startsWith(PHAM_PILL_BOOK_PREFIX)||
       row?.theo_kiep||row?.bat_diet||row?.tag?.some(k=>VKT_DROP_SPECIAL.has(k));
     const ordinary=row=>row&&VKT_DROP_TYPES.has(row.loai)&&!vktIsLongevityPill(row)&&!protectedDrop(row)&&
-      Number.isInteger(row.pham_cap)&&row.pham_cap>=1&&row.gia>0;
+      Number.isInteger(pnttLootGrade(row))&&pnttLootGrade(row)>=1&&row.gia>0;
     // One roll per loot batch and category, not per enemy or drop candidate.
     const batches=new WeakMap(),selected=new WeakSet(),rareCtx=new WeakSet();
     const scarce=row=>row&&VKT_DROP_TYPES.has(row.loai)&&!protectedDrop(row)&&!vktIsLongevityPill(row);
@@ -3157,11 +3234,12 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       if(old?.size===items.size)return old.groups;
       const groups=new Map();
       for(const row of Map.prototype.values.call(items)){
-        if(!ordinary(row)||row.pham_cap>7||!row.id||row.id.includes("~"))continue;
-        const band=groups.get(row.pham_cap)??{all:[],types:new Map()};
+        const grade=pnttLootGrade(row);
+        if(!ordinary(row)||grade>7||!row.id||row.id.includes("~"))continue;
+        const band=groups.get(grade)??{all:[],types:new Map()};
         const list=band.types.get(row.loai)??[];
         list.push(row);band.types.set(row.loai,list);band.all.push(row);
-        groups.set(row.pham_cap,band);
+        groups.set(grade,band);
       }
       indexed.set(items,{size:items.size,groups});
       return groups;
@@ -3174,15 +3252,16 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       const rng=ctx.rngFor?.(MOD+":loot-grade");
       if(typeof rng?.next!=="function")return id;
       const upper=isUpperMap(run.banDo??ctx.world?.id),grade=vktDropGrade(upper,rng.next());
-      if(row.pham_cap===grade)return id;
+      const oldGrade=pnttLootGrade(row);
+      if(oldGrade===grade)return id;
       const bands=catalogue(items);
       let band=bands.get(grade);
       if(!band)for(let i=grade-1;!band&&i>=(upper?5:1);i--)band=bands.get(i);
-      if(!band)return row.pham_cap>7?null:id;
+      if(!band)return oldGrade>7?null:id;
       let list=band.types.get(row.loai);
       if(!list?.length&&VKT_DROP_MATS.has(row.loai))list=band.all.filter(x=>VKT_DROP_MATS.has(x.loai));
       if(!list?.length)list=band.all.filter(x=>vktLootBucket(x)===vktLootBucket(row)&&(Number(qty)<=1||VKT_DROP_STACKABLE.has(x.loai)));
-      if(!list.length)return row.pham_cap>7?null:id;
+      if(!list.length)return oldGrade>7?null:id;
       const same=list.filter(x=>x.he?.some?.(k=>row.he?.includes?.(k))),picks=same.length?same:list;
       return picks[Math.min(picks.length-1,Math.floor(rng.next()*picks.length))]?.id??id;
     }
