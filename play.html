@@ -373,6 +373,9 @@
     position:absolute;inset-inline-end:0;inset-block-end:calc(100% + 5px);
     inline-size:44px;min-block-size:44px;
   }
+  /* The phone's “Thêm” tray opens above the toolbar. Keep its last item
+     (settings) clear of the toolbar toggle. */
+  #hud .hud-phai > .hud-cong-cu:has(> .cong-cu-them.mo) > .pn-tools-toggle {inset-block-end:calc(100% + 60px);}
 }
 /* Location headers and actions keep their labels inside the solid part of the
    actual ink stroke. Leave the brush's chipped edges visible on paper. */
