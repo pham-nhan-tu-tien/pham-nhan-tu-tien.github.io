@@ -439,7 +439,11 @@
             return release;
           }
         };
-        cover.addEventListener("pntt-loading-finished", () => {nativeDone=true;finish();}, {once:true});
+        const acknowledgeReady=()=>{nativeDone=true;finish();};
+        cover.addEventListener("pntt-loading-finished",acknowledgeReady,{once:true});
+        // A background tab can suspend animation frames. The engine also signals
+        // readiness after it installs the map, independent of frame callbacks.
+        window.addEventListener("tutien:ready",acknowledgeReady,{once:true});
 
         timer=setInterval(update,70);
         update();
