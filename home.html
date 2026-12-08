@@ -114,10 +114,52 @@ footer{flex-wrap:wrap}
 @media(max-width:570px){header nav{order:3;width:100%;justify-content:space-between;gap:.4rem;font-size:.78rem}.brand{font-size:.83rem}.landing{min-height:calc(100svh - 7rem)}main section[id],#top{scroll-margin-top:7rem}.features{grid-template-columns:1fr}.gallery{gap:.55rem}.gallery figcaption{font-size:.77rem}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
+.foliage{position:absolute;display:block;pointer-events:none;color:#3f493d}
+.bamboo{left:-3vw;bottom:-12px;height:min(72vh,660px);width:auto;opacity:.64}
+.reeds{right:-1vw;bottom:-1.3rem;width:min(37vw,500px);height:auto;opacity:.67}
+.ink-stalk,.reed-bed{transform-box:view-box;animation:foliage-bend 9.6s ease-in-out infinite}
+.ink-stalk.bank-a{transform-origin:106px 620px}
+.ink-stalk.bank-b{transform-origin:31px 620px;animation-delay:-3s;animation-duration:12s}
+.reed-bed.near{transform-origin:180px 220px;animation-duration:7.8s}
+.reed-bed.far{transform-origin:160px 220px;animation-delay:-3.7s;animation-duration:11s}
+@keyframes foliage-bend{0%,100%{transform:rotate(-1deg) skewX(-.6deg)}28%{transform:rotate(1.2deg) skewX(1.4deg)}54%{transform:rotate(3deg) skewX(2deg)}76%{transform:rotate(.9deg) skewX(.5deg)}}
+.wind-mark{position:absolute;width:min(25vw,350px);left:8%;top:36%;fill:none;stroke:#706f62;stroke-width:1.2;stroke-linecap:round;opacity:0;animation:wind-dash 13.4s ease-in-out infinite}
+@keyframes wind-dash{0%,22%,89%,100%{transform:translateX(-18%);opacity:0}52%{opacity:.28}80%{transform:translateX(64%);opacity:0}}
+.hero-actions{margin:-.75rem 0 1.15rem}
+.reader-link{color:var(--rust);text-underline-offset:.25em;font-size:.91rem}
+.map-guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1rem,3vw,2.5rem);padding-top:0;padding-bottom:clamp(2rem,4vw,4.2rem)}
+.map-guide p{border-top:1px solid #bda38365;margin:0;line-height:1.65;padding-top:1rem}
+.world-map figcaption a{color:inherit;text-underline-offset:.23em}
+.realm-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}
+.realm-grid article{padding:1.2rem;border:1px solid #b5a799;background:#fdf8ed}
+.realm-grid p{color:var(--dim);margin:0;line-height:1.65}
+.realm-seal{display:inline-grid;place-items:center;color:#944336;border:1px solid #a05b4d;width:2.25rem;height:2.25rem;font-family:"Noto Serif CJK SC","Songti SC",serif;font-size:1.22rem}
+#loi-choi{border-top:1px solid #c9bdab}
+.system-guide{margin-top:2.7rem}
+.system-guide dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 2rem;margin:0}
+.system-guide dl div{padding:1rem 0;border-bottom:1px solid #cfc5b4}
+.system-guide dt{font-weight:700}
+.system-guide dd{margin:.38rem 0 0;line-height:1.65;color:var(--dim)}
+.live-shot{margin:0 0 2rem}
+.live-shot img{display:block;width:100%;height:auto;border:1px solid #796957}
+.live-shot figcaption{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .9rem;line-height:1.65}
+.live-shot a{color:var(--rust);text-underline-offset:.23em}
+@media(max-width:780px){.realm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:570px){header nav{gap:.48rem;flex-wrap:wrap;justify-content:flex-start;column-gap:.95rem}.bamboo{left:-13vw;height:50vh}.reeds{width:52vw}.map-guide,.system-guide dl{grid-template-columns:1fr}.realm-grid{gap:.65rem}.realm-grid article{padding:.85rem}.realm-grid p{font-size:.91rem}}
+
 </style>
 </head>
 <body>
 <div class="motion" id="landscape-motion" aria-hidden="true">
+  <svg class="foliage bamboo" viewBox="0 0 360 620">
+    <g class="ink-stalk bank-a"><g fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="5" d="M106 630q4-212 26-372T150 66"/><path stroke-width="2" d="M122 308q-30-51-78-81m78 71q38-43 97-62m-76-61q28-37 74-53m-86 149q-8-45-47-83m30 248q-43-49-88-54m95 25q57-50 111-49"/><path stroke-width="5" d="M128 257l12 3m-20 69 13 2m-19 67 14 1m14-214 10 1m-7-73 8 1"/></g><g fill="currentColor"><path d="M90 267q-19-24-69-37 27 29 69 37Zm-26-27q-9-29-37-50 4 25 37 50Zm-20 3q-20-8-43 1 22 8 43-1ZM169 264q23-27 66-34-24 25-66 34Zm25-14q28-5 55 14-34-2-55-14Zm-40-34q5-34 36-49-12 31-36 49ZM171 147q27-17 61-13-22 17-61 13Zm17-13q17-27 42-39-7 25-42 39ZM91 214q-10-25-36-45 4 29 36 45Zm-17-13q-22-15-46-10 20 15 46 10ZM73 395q-20-33-58-49 10 31 58 49Zm-8-10q-29-7-60 3 21 13 60-3ZM158 383q22-25 62-31-14 22-62 31Zm37-13q25-4 55 14-32 4-55-14Z"/></g></g>
+    <g class="ink-stalk bank-b" fill="none" stroke="currentColor" stroke-linecap="round" opacity=".49"><path stroke-width="3" d="M31 626q19-190 16-376T23 88"/><path stroke-width="2" d="M41 300Q29 272 4 258m44 33q29-34 83-43M43 201q-14-28-38-34m42 211q38-31 77-30"/><path fill="currentColor" d="M78 265q24-23 61-19-26 18-61 19Zm11 102q25-24 53-17-21 15-53 17ZM29 183q-13-13-28-21 3 20 28 21Z"/></g>
+  </svg>
+  <svg class="foliage reeds" viewBox="0 0 390 220">
+    <g class="reed-bed near" fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="2.6" d="M48 217q11-66 91-128m-57 128q-12-56-45-74m108 77q-2-96 45-163m-11 163q15-106 99-157m-51 152q18-47 72-69m-88 72q-22-83-61-103m105 102q43-112 117-124m-19 124q-6-58-35-75"/><path fill="currentColor" stroke-width=".5" d="M46 219q2-58 69-85-48 34-69 85Zm41 0q17-49 49-62-18 41-49 62Zm70 0q-31-50-76-67 48 9 76 67Zm34 0q34-54 72-67-31 25-72 67Zm62 0q18-29 62-29-33 14-62 29Zm65 0q39-61 69-65-34 34-69 65Z"/><path stroke-width="4.8" d="M131 93l16-18m41-12 13-22m69 27 19-13m75 40 18-9"/></g>
+    <g class="reed-bed far" fill="none" stroke="currentColor" stroke-width="1.7" opacity=".56"><path d="M37 220Q33 183 6 172m100 48q11-85 41-105m64 105q-2-62 12-94m53 94q18-80 51-102m-27 102q4-59-11-74m71 74q7-55 29-72"/></g>
+  </svg>
+  <svg class="wind-mark" viewBox="0 0 310 85"><path d="M1 42q86-24 166-15 19 2 28-5 10-10-6-14-12-3-18 5M34 55q136-18 248-19m-143 30q91-15 156-9m-63 15q43-7 70-3"/></svg>
   <div class="mist one"></div><div class="mist two"></div>
   <svg class="water" viewBox="0 0 900 120" preserveAspectRatio="none">
     <path d="M-80 90Q110 78 285 87t320 0"/><path d="M-40 81Q103 69 236 78t255 0"/><path d="M32 109q149-13 292-3t268 0"/><path d="M140 61q98-6 196-1t183-1"/><path d="M25 50q96-5 163 0t153 0"/><path d="M411 98q112-10 231-5t216 0"/>
@@ -128,13 +170,14 @@ footer{flex-wrap:wrap}
   <svg class="leaf" style="--left:8%;--time:26s;--delay:-4s;--leaf:#68695c" viewBox="0 0 28 22"><path d="M1 19C6 17 4 8 13 6c4-1 9 0 14-5-1 11-6 19-13 19-6 0-9-1-13-1Z"/><path d="M4 19c8-1 12-5 19-12"/></svg>
   <svg class="leaf" style="--left:88%;--time:38s;--delay:-27s;--leaf:#525748" viewBox="0 0 28 22"><path d="M1 19C6 17 4 8 13 6c4-1 9 0 14-5-1 11-6 19-13 19-6 0-9-1-13-1Z"/><path d="M4 19c8-1 12-5 19-12"/></svg>
 </div>
-<header id="dau-trang"><a class="brand" href="#top"><img src="/doc-lo.svg" alt="" width="36" height="36"><strong>Phàm Nhân Tu Tiên</strong></a><nav aria-label="Điều hướng trang chủ"><a href="#gioi-thieu">Giới thiệu</a><a href="#the-gioi">Thế giới</a><a href="#loi-choi">Lối chơi</a><a href="#hinh-anh">Hình ảnh</a></nav><a class="nav-play game-link" href="/choi/">Vào chơi</a></header>
+<header id="dau-trang"><a class="brand" href="#top"><img src="/doc-lo.svg" alt="" width="36" height="36"><strong>Phàm Nhân Tu Tiên</strong></a><nav aria-label="Điều hướng trang chủ"><a href="#gioi-thieu">Mục tiêu</a><a href="#the-gioi">Bản đồ</a><a href="#cac-gioi">Các giới</a><a href="#loi-choi">Lối chơi</a><a href="#hinh-anh">Hình ảnh</a></nav><a class="nav-play game-link" href="/choi/">Vào chơi</a></header>
 <main id="top">
 <div class="landing">
   <section class="hero" aria-labelledby="title">
     <p class="eyebrow">CÕI NÚI MÂY</p>
     <h1 id="title">Phàm Nhân Tu Tiên</h1>
     <p class="lead">Vạn kiếp luân hồi, một lòng cầu đạo.</p>
+    <div class="hero-actions"><a class="reader-link" href="#gioi-thieu">Khám phá game ↓</a></div>
     <a class="play game-link" id="enter-game" href="/choi/">Vào chơi ngay <span aria-hidden="true">→</span></a>
     <p class="save">Game tự lưu tiến trình. Quay lại bằng cùng trình duyệt để chơi tiếp.</p>
   </section>
@@ -143,24 +186,46 @@ footer{flex-wrap:wrap}
   <div class="section-title"><span class="chapter">QUYỂN I · NHẬP THẾ</span><h2 id="intro-title">Một đời phàm nhân.<br>Một đường cầu đạo.</h2>
   <p>Trời chỉ ban cho phàm nhân trăm năm, nhưng chưa từng hỏi phàm nhân có bằng lòng chết hay không.</p></div>
   <div class="intro-copy"><p>Phàm Nhân Tu Tiên là game nhập vai tu tiên chơi ngay trên trình duyệt. Khởi đầu với thân phận phàm nhân, đạo hữu tự tìm đường vào tông môn, học công pháp và bước qua từng cảnh giới.</p>
-  <p>Một chuyến thăm dò có thể mở ra cơ duyên; một quyết định ở biên ải có thể đổi cả đường tu. Khi một kiếp khép lại, Luân hồi mở ra một kiếp khác.</p></div>
+  <p><strong>Mục tiêu:</strong> từ một phàm nhân tìm công pháp, tích tu vi, vượt từng cảnh giới và tìm đường phi thăng. Mỗi kiếp là một lần thử đạo lộ mới; đường tu không chỉ có một đích đến.</p></div>
 </section>
 <section class="dark-section" id="the-gioi" aria-labelledby="world-title">
  <div class="content world">
   <div class="section-title"><span class="chapter">QUYỂN II · SƠN HÀ</span><h2 id="world-title">Khám phá cõi Núi Mây</h2><p>Từ những thôn trấn ven sông đến Đế Đô, tông môn và vùng đất khuất dưới sương. Hãy chọn nơi đặt bước chân đầu tiên.</p></div>
-  <figure class="world-map"><img src="/core/canh-gioi/ui/dia-do-10x/nui-may-v1.webp" width="960" height="540" alt="Bản đồ Núi Mây với sông, núi và những vùng đất hiện dần dưới sương" loading="lazy"><figcaption>Bản đồ Núi Mây trong game</figcaption></figure>
+  <figure class="world-map"><img src="/core/canh-gioi/ui/dia-do-10x/nui-may-v1.webp" width="960" height="540" alt="Bản đồ Núi Mây với sông, núi và những vùng đất hiện dần dưới sương" loading="lazy"><figcaption>Địa hình Núi Mây trong game · <a href="/nui-may.html">Mở bản đồ xem trước</a></figcaption></figure>
+ </div>
+ <div class="content map-guide"><p><strong>Thành trấn:</strong> tìm cửa hàng, người quen và việc đang diễn ra.</p><p><strong>Tông môn:</strong> tìm chỗ học công pháp, bái sư và nhận nhiệm vụ.</p><p><strong>Sơn lâm &amp; Tử Địa:</strong> thăm dò cơ duyên, nhưng cân nhắc cảnh giới trước khi đi sâu.</p></div>
+</section>
+<section class="content" id="cac-gioi" aria-labelledby="realms-title">
+ <div class="section-title"><span class="chapter">QUYỂN III · TAM GIỚI</span><h2 id="realms-title">Từ Phàm Giới tới Tam Giới</h2><p>Phàm Giới là nơi bắt đầu. Khi vượt kiếp và phi thăng, đạo lộ đang theo sẽ dẫn đạo hữu tới một trong ba giới.</p></div>
+ <div class="realm-grid">
+  <article><span class="realm-seal" lang="zh-Hans" aria-hidden="true">凡</span><h3>Phàm Giới</h3><p>Khởi đầu ở Núi Mây. Tìm tông môn, đi qua thành trấn và tu luyện giữa những kỳ ngộ ở hạ giới.</p></article>
+  <article><span class="realm-seal" lang="zh-Hans" aria-hidden="true">靈</span><h3>Linh Giới</h3><p>Điểm đến của đạo lộ không nghiêng hẳn về Tiên hay Ma. Đây cũng là nơi hai phe có thể chạm trán.</p></article>
+  <article><span class="realm-seal" lang="zh-Hans" aria-hidden="true">仙</span><h3>Tiên Giới</h3><p>Đi theo đường Tiên. Thế giới thượng giới có địa khí, địa danh và thế lực riêng.</p></article>
+  <article><span class="realm-seal" lang="zh-Hans" aria-hidden="true">魔</span><h3>Ma Giới</h3><p>Đi theo đường Ma. Địa khí hợp hay xung khắc có thể ảnh hưởng khi đặt chân sang giới khác.</p></article>
  </div>
 </section>
 <section class="content" id="loi-choi" aria-labelledby="features-title">
- <div class="section-title"><span class="chapter">QUYỂN III · ĐẠO LỘ</span><h2 id="features-title">Ba bước trên đường tu</h2></div>
+ <div class="section-title"><span class="chapter">QUYỂN IV · ĐẠO LỘ</span><h2 id="features-title">Cách chơi &amp; chức năng chính</h2></div>
  <div class="features">
   <article><span class="chapter">01</span><h3>Bái sư, học công pháp</h3><p>Tìm tông môn, học Dẫn Khí Quyết và bắt đầu bế quan. Chọn cách tu phù hợp trước khi bước vào lần đột phá đầu tiên.</p></article>
   <article><span class="chapter">02</span><h3>Du lịch, gặp cơ duyên</h3><p>Thăm dò thành trấn, làm nhiệm vụ và đối mặt yêu thú. Đường dễ đi nhất không phải lúc nào cũng dẫn đến cơ duyên tốt nhất.</p></article>
   <article><span class="chapter">03</span><h3>Đột phá, vượt thiên kiếp</h3><p>Từ Luyện Khí, Trúc Cơ đến Kết Đan và xa hơn nữa. Những cột mốc lớn có phân cảnh thủy mặc riêng.</p></article>
  </div>
+ <div class="system-guide">
+  <h3>Các chức năng chính</h3>
+  <dl>
+   <div><dt>Bản đồ &amp; Chú giải</dt><dd>Kéo và thu phóng để tìm đường. Bấm địa điểm đã lộ để xem tông môn, thành trấn hoặc sự kiện ở đó.</dd></div>
+   <div><dt>Nhân vật &amp; Kinh Mạch</dt><dd>Xem chỉ số, công pháp và trang bị. Kinh Mạch là nơi đổi chân dung thủy mặc đã chọn.</dd></div>
+   <div><dt>Bế quan &amp; Đột phá</dt><dd>Học công pháp để tích tu vi. Khi đủ điều kiện, dùng nút Đột phá để thử lên cảnh giới tiếp theo.</dd></div>
+   <div><dt>Nhật ký &amp; Nhân mạch</dt><dd>Xem lại chuyện đã trải qua và những mối quan hệ đã gặp trên đường tu.</dd></div>
+   <div><dt>Giao tranh &amp; Cơ duyên</dt><dd>Đọc tình hình trước khi nhận nhiệm vụ hoặc vào trận. Điểm đến và lựa chọn có thể đổi kết quả.</dd></div>
+   <div><dt>Cấu hình &amp; Lưu tiến trình</dt><dd>Game tự lưu trên trình duyệt đang chơi. Dùng Cấu hình → Lưu / Nạp để giữ bản sao hoặc chuyển máy.</dd></div>
+  </dl>
+ </div>
 </section>
 <section class="content gallery-section" id="hinh-anh" aria-labelledby="gallery-title">
- <div class="section-title"><span class="chapter">QUYỂN IV · HỌA QUYỂN</span><h2 id="gallery-title">Hình ảnh &amp; phân cảnh</h2><p>Chân dung, cảnh truyện và phim đột phá lấy từ chính bản game.</p></div>
+ <div class="section-title"><span class="chapter">QUYỂN V · HỌA QUYỂN</span><h2 id="gallery-title">Hình ảnh &amp; phân cảnh</h2><p>Ảnh chụp lúc chơi thật, kèm tranh nhân vật và phân cảnh có trong game.</p></div>
+ <figure class="live-shot"><a href="/img/pntt-game-hoang-thanh.webp"><img src="/img/pntt-game-hoang-thanh.webp" width="1363" height="936" alt="Ảnh chụp giao diện PNTT: thẻ nhân vật, đường nét đứt tới Đế Đô và popup thăm dò Cửu Phượng Hạp" loading="lazy"></a><figcaption><span class="chapter">ẢNH CHỤP TRONG GAME</span><span>Hướng dẫn tới Đế Đô trong Thử đăng cơ, với bản đồ và cửa sổ sự kiện. <a href="/img/pntt-game-hoang-thanh.webp">Xem ảnh lớn</a></span></figcaption></figure>
  <div class="gallery">
   <figure><img src="/img/pntt-portraits/nam_kiem-toan-than.webp" width="400" height="500" alt="Kiếm tu trong tranh thủy mặc" loading="lazy"><figcaption>Chân dung kiếm tu</figcaption></figure>
   <figure><img src="/img/canh/truyen/tranh-gac-cong.jpg" width="640" height="420" alt="Minh họa thủy mặc của sự kiện Gác cổng đêm tuyết" loading="lazy"><figcaption>Gác cổng đêm tuyết</figcaption></figure>
@@ -179,7 +244,7 @@ footer{flex-wrap:wrap}
   // Keep existing invite/import parameters without redirecting visitors automatically.
   const destination = new URL("/choi/", location.origin);
   destination.search = location.search;
-  destination.hash = ["#top","#gioi-thieu","#the-gioi","#loi-choi","#hinh-anh"].includes(location.hash) ? "" : location.hash;
+  destination.hash = ["#top","#gioi-thieu","#the-gioi","#cac-gioi","#loi-choi","#hinh-anh"].includes(location.hash) ? "" : location.hash;
   const route = destination.pathname + destination.search + destination.hash;
   document.querySelectorAll(".game-link").forEach(link => { link.href = route; });
 
