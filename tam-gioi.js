@@ -9890,7 +9890,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
         img.classList.add("pn-ink-figure");
       }
     }
-    function mount(root){
+    function mount(root,{required=false,onChoose=()=>{}}={}){
       const grid=document.createElement("div");grid.className="pn-ink-grid pn-ink-grid-large";
       grid.setAttribute("aria-label","Danh sách 36 chân dung");
       const filters=document.createElement("div");filters.className="pn-ink-filters";
@@ -9922,6 +9922,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
         memory.set(key(),id);
         try{localStorage.setItem(key(),id??"__auto__");}catch(_){}
         refresh();repaint();
+        onChoose(id);
       }
       for(const row of PNTT_INK_PORTRAITS){
         const b=document.createElement("button");b.type="button";b.className="nut-phu";
@@ -9931,30 +9932,72 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       }
       const reset=document.createElement("button");reset.type="button";reset.className="nut-phu";
       reset.textContent="Tự chọn theo nhân vật";reset.addEventListener("click",()=>choose(null));controls.set(null,reset);
-      root.replaceChildren(filters,grid,preview,status,reset);showFilter(filter);refresh();
+      root.replaceChildren(filters,grid,preview,status,...(required?[]:[reset]));showFilter(filter);refresh();
     }
-    let dialog,queued=false;
-    function open(){
-      if(!document.querySelector("#hud .bnv-giua"))return;
+    let dialog,queued=false,mustChoose=false,pendingLife="";
+    const pendingKey=baseKey+"pending-v1";
+    const lifeId=r=>r?.seed===undefined?"":JSON.stringify([r.seed,r.kiep??0]);
+    const markPending=id=>{
+      pendingLife=id;
+      try{if(id)localStorage.setItem(pendingKey,id);else localStorage.removeItem(pendingKey);}catch(_){}
+    };
+    const waiting=()=>!!pendingLife&&lifeId(run())===pendingLife&&!run()?.ketThuc;
+    function open(required=false){
+      if(!required&&!document.querySelector("#hud .bnv-giua"))return false;
+      if(required&&(!waiting()||document.hidden||(document.querySelector(".mo-dau")||document.querySelector("#tai.pn-loader"))))return false;
+      if(dialog?.open)return false;
+      mustChoose=required;
       if(!dialog){
         dialog=document.createElement("dialog");dialog.className="pn-ink-portrait";
         dialog.setAttribute("aria-labelledby","pn-ink-portrait-title");
         const title=document.createElement("h2");title.id="pn-ink-portrait-title";title.textContent="Chân dung thủy mặc";
         const close=document.createElement("button");close.type="button";close.className="nut-phu";close.textContent="Đóng";
-        close.addEventListener("click",()=>dialog.close());
+        close.addEventListener("click",()=>{if(!mustChoose)dialog.close();});
+        dialog.addEventListener("cancel",event=>{if(mustChoose)event.preventDefault();});
+        dialog.addEventListener("keydown",event=>{if(mustChoose)event.stopPropagation();});
         const bar=document.createElement("header");bar.append(title,close);
         const body=document.createElement("section");body.className="pn-ink-options";
         dialog.append(bar,body);document.body.append(dialog);
       }
-      mount(dialog.querySelector(".pn-ink-options"));
-      if(!dialog.open)dialog.showModal();
+      dialog.querySelector("h2").textContent=required?"Chọn chân dung cho kiếp mới":"Chân dung thủy mặc";
+      const close=dialog.querySelector("header button");
+      close.hidden=required;close.style.display=required?"none":"";
+      mount(dialog.querySelector(".pn-ink-options"),{required,onChoose:id=>{
+        if(!required||!id||!waiting())return;
+        markPending("");mustChoose=false;dialog.close();
+      }});
+      dialog.showModal();return true;
     }
     return ()=>{
       mod.ui.addPanel({id:"pntt_ink_portrait",title:"Chân dung thủy mặc",mount});
-      document.addEventListener("pntt:ink-portrait",open);
-      function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;repaint();});}
+      document.addEventListener("pntt:ink-portrait",()=>{if(!waiting())open();});
+      try{pendingLife=localStorage.getItem(pendingKey)||"";}catch(_){}
+      const game=tt.game,nativeBirth=game?.newRun;
+      if(typeof nativeBirth==="function")game.newRun=function(opts,...rest){
+        const before=run(),oldLife=lifeId(before);
+        const rebirth=!!before?.ketThuc||(!before&&Number(tt.state().meta?.kiep)>0);
+        const result=nativeBirth.call(this,opts,...rest),after=run(),newLife=lifeId(after);
+        if(rebirth&&after&&!after.ketThuc&&newLife&&newLife!==oldLife&&!opts?.fromCode)markPending(newLife);
+        schedule();
+        return result;
+      };
+      function schedule(){
+        if(queued)return;queued=true;
+        requestAnimationFrame(()=>{
+          queued=false;repaint();
+          if(pendingLife&&!waiting())markPending("");
+          if(waiting()&&!dialog?.open)open(true);
+        });
+      }
       tt.subscribe(schedule);
-      new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["src"]});
+      document.addEventListener("visibilitychange",schedule);
+      const blockEarlyPlay=event=>{
+        if(!waiting()||dialog?.open)return;
+        if(event.type!=="keydown"&&!event.target?.closest?.("#hud,#map"))return;
+        event.preventDefault();event.stopImmediatePropagation();
+      };
+      for(const type of ["keydown","pointerdown","click"])document.addEventListener(type,blockEarlyPlay,true);
+      new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["src","open"]});
       schedule();
     };
   }
