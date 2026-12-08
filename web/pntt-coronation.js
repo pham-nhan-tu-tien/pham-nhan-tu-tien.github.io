@@ -19,6 +19,7 @@
       for (const b of [start,fallback,sound]) { b.type="button"; b.style.color="#171717";b.style.background="#eee";b.style.margin=".25rem"; }
       sound.textContent="Bật âm thanh";
       sound.style.position="absolute";sound.style.bottom="max(.6rem, env(safe-area-inset-bottom))";sound.style.right="max(.6rem, env(safe-area-inset-right))";
+      prompt.hidden=true;sound.hidden=true;
       prompt.append(status,start,fallback);d.append(v,prompt,sound);
       const selected=matchMedia("(orientation: portrait)").matches?"doc":"ngang";
       const base="/media/dang-co-v1/", src=base+selected+".mp4";
@@ -36,15 +37,15 @@
         if(selected==="doc"&&!fallbackUsed){fallbackUsed=true;source=base+"ngang.mp4";begin(true);return;}
         notice("Chưa tải được hoạt cảnh Đăng cơ.","Tải lại",true);
       };
-      function loading(buffering){
+      function loading(){
         clear();
-        if(!buffering||!prompt.hidden)notice("Đang tải hoạt cảnh Đăng cơ…",null,false);
         stalled=setTimeout(()=>{if(!done)notice("Hoạt cảnh tải chậm. Có thể thử lại hoặc tiếp tục chơi.","Tải lại",true);},18000);
       }
       function begin(reset){
         const n=++generation;
         if(reset){v.src=source;v.load();}
-        loading(false);
+        prompt.hidden=true;sound.hidden=true;
+        loading();
         Promise.resolve(v.play()).catch(err=>{
           if(done||n!==generation||err?.name==="AbortError")return;
           if(err?.name==="NotAllowedError"){
@@ -58,7 +59,7 @@
       d.addEventListener("cancel",e=>e.preventDefault());
       v.addEventListener("ended",()=>finish(true));
       v.addEventListener("error",fail);
-      v.addEventListener("waiting",()=>loading(v.currentTime>0));
+      v.addEventListener("waiting",loading);
       v.addEventListener("playing",()=>{clear();prompt.hidden=true;sound.hidden=!v.muted;});
       v.addEventListener("pause",()=>{if(!done&&!v.ended&&v.currentTime>0&&!document.hidden)notice("Hoạt cảnh đang tạm dừng.","Phát tiếp",false);});
       document.body.append(d); d.showModal();
