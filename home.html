@@ -147,6 +147,91 @@ footer{flex-wrap:wrap}
 @media(max-width:780px){.realm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:570px){header nav{gap:.48rem;flex-wrap:wrap;justify-content:flex-start;column-gap:.95rem}.bamboo{left:-13vw;height:50vh}.reeds{width:52vw}.map-guide,.system-guide dl{grid-template-columns:1fr}.realm-grid{gap:.65rem}.realm-grid article{padding:.85rem}.realm-grid p{font-size:.91rem}}
 
+
+/* Ink album mount: only the landing title frame and the marked play button. */
+.landing > .hero {
+  --mount-line: #5e5140;
+  --mount-length: clamp(2.3rem, 9vw, 5.25rem);
+  --mount-offset: clamp(.48rem, 2vw, .9rem);
+  isolation: isolate;
+  border: 1px solid #7d6d5559;
+  background:
+    radial-gradient(ellipse at 48% 38%, #fdfaf0 0%, #f9f6ebf0 50%, #f7f4e8ba 100%),
+    linear-gradient(100deg, #e8dac19e, transparent 30%, #fffaf0b8 83%, #e2d5bd6b);
+  box-shadow: 0 18px 48px #30261d25, inset 0 0 30px #9e7d4e16;
+}
+.landing > .hero::before {
+  inset: var(--mount-offset);
+  z-index: -1;
+  border: 0;
+  background:
+    linear-gradient(var(--mount-line), var(--mount-line)) top left / var(--mount-length) 2px,
+    linear-gradient(var(--mount-line), var(--mount-line)) top left / 2px var(--mount-length),
+    linear-gradient(var(--mount-line), var(--mount-line)) top right / var(--mount-length) 2px,
+    linear-gradient(var(--mount-line), var(--mount-line)) top right / 2px var(--mount-length),
+    linear-gradient(var(--mount-line), var(--mount-line)) bottom left / var(--mount-length) 2px,
+    linear-gradient(var(--mount-line), var(--mount-line)) bottom left / 2px var(--mount-length),
+    linear-gradient(var(--mount-line), var(--mount-line)) bottom right / var(--mount-length) 2px,
+    linear-gradient(var(--mount-line), var(--mount-line)) bottom right / 2px var(--mount-length);
+  background-repeat: no-repeat;
+}
+.landing > .hero::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--mount-offset) + 4px);
+  pointer-events: none;
+  z-index: -1;
+  opacity: .74;
+  background:
+    linear-gradient(135deg, #805342 45%, transparent 49%) top left / .46rem .46rem,
+    linear-gradient(225deg, #805342 45%, transparent 49%) top right / .46rem .46rem,
+    linear-gradient(45deg, #805342 45%, transparent 49%) bottom left / .46rem .46rem,
+    linear-gradient(315deg, #805342 45%, transparent 49%) bottom right / .46rem .46rem;
+  background-repeat: no-repeat;
+}
+#enter-game {
+  min-height: 56px;
+  min-width: min(14.7rem, 100%);
+  padding: .75rem 1.65rem;
+  color: #fff9ed;
+  text-shadow: 0 1px 1px #211c16;
+  filter: drop-shadow(0 4px 4px #40342736);
+}
+#enter-game::before {
+  inset: 0;
+  background: linear-gradient(110deg, #3a3026, #25231e 36%, #443127 100%);
+  clip-path: polygon(0 .64rem,.64rem 0,calc(100% - .64rem) 0,100% .64rem,100% calc(100% - .64rem),calc(100% - .64rem) 100%,.64rem 100%,0 calc(100% - .64rem));
+}
+#enter-game::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-block: 1px solid #ddc39c91;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, #d9b481 45%, transparent 49%) top left / .39rem .39rem,
+    linear-gradient(225deg, #d9b481 45%, transparent 49%) top right / .39rem .39rem,
+    linear-gradient(45deg, #d9b481 45%, transparent 49%) bottom left / .39rem .39rem,
+    linear-gradient(315deg, #d9b481 45%, transparent 49%) bottom right / .39rem .39rem;
+  background-repeat: no-repeat;
+}
+#enter-game > span {
+  display: inline-grid;
+  place-items: center;
+  width: 1.55em;
+  height: 1.55em;
+  border: 1px solid #e4b29487;
+  border-radius: .18rem;
+  background: #7a3e33;
+  color: #fff6df;
+  line-height: 1;
+}
+#enter-game:hover::before { background: linear-gradient(110deg, #514032, #3c2924 45%, #5e3b2e); }
+@media (forced-colors: active) {
+  .landing > .hero { border-color: CanvasText; }
+  #enter-game { color: ButtonText; text-shadow: none; border: 2px solid ButtonText; }
+  #enter-game::before, #enter-game::after, #enter-game > span { background: none; }
+}
 </style>
 </head>
 <body>
