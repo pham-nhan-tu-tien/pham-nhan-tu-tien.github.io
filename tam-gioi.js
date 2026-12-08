@@ -9866,15 +9866,31 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
     const run=()=>tt.phase==="ready"?tt.state()?.run:null;
     const key=()=>baseKey+String(run()?.seed??"default");
     const valid=id=>PNTT_INK_PORTRAITS.some(p=>p.id===id);
-    const memory=new Map();
+    const preferenceKey=baseKey+"profile-v1";
+    const auto="__auto__";
+    let memory;
+    const preferenceValue=id=>id===auto||valid(id);
+    function savePreference(id){
+      memory=id;
+      try{localStorage.setItem(preferenceKey,id);}catch(_){}
+    }
+    function profile(){
+      if(preferenceValue(memory))return memory;
+      try{
+        const stored=localStorage.getItem(preferenceKey);
+        if(preferenceValue(stored))return stored;
+        const prior=localStorage.getItem(key());
+        if(preferenceValue(prior)){savePreference(prior);return prior;}
+      }catch(_){}
+      return null;
+    }
     function defaultPortrait(){return run()?.nhanVat?.gioiTinh==="nu"?"nu_tien_tu":"nam_tan_tu";}
     function selected(){
       const seed=run()?.seed;
-      if(memory.has(key()))return memory.get(key())??defaultPortrait();
+      const id=profile();
+      if(valid(id))return id;
+      if(id===auto)return defaultPortrait();
       try{
-        const id=localStorage.getItem(key());
-        if(valid(id))return id;
-        if(id==="__auto__")return defaultPortrait();
         const legacy=(seed&&localStorage.getItem("mod:"+MOD+":hero:"+seed))||
           run()?.modData?.[MOD]?.heroId||localStorage.getItem("mod:"+MOD+":hero_default");
         if(valid(legacy))return legacy;
@@ -9919,8 +9935,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
         status.textContent="Đang dùng: "+row.label+" · Kinh mạch dùng tranh tọa thiền cùng nhân vật.";
       };
       function choose(id){
-        memory.set(key(),id);
-        try{localStorage.setItem(key(),id??"__auto__");}catch(_){}
+        savePreference(id??auto);
         refresh();repaint();
         onChoose(id);
       }
@@ -9959,7 +9974,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
         const body=document.createElement("section");body.className="pn-ink-options";
         dialog.append(bar,body);document.body.append(dialog);
       }
-      dialog.querySelector("h2").textContent=required?"Chọn chân dung cho kiếp mới":"Chân dung thủy mặc";
+      dialog.querySelector("h2").textContent=required?"Chọn chân dung để bắt đầu":"Chân dung thủy mặc";
       const close=dialog.querySelector("header button");
       close.hidden=required;close.style.display=required?"none":"";
       mount(dialog.querySelector(".pn-ink-options"),{required,onChoose:id=>{
@@ -9975,9 +9990,12 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       const game=tt.game,nativeBirth=game?.newRun;
       if(typeof nativeBirth==="function")game.newRun=function(opts,...rest){
         const before=run(),oldLife=lifeId(before);
-        const rebirth=!!before?.ketThuc||(!before&&Number(tt.state().meta?.kiep)>0);
+        const hadChoice=!!profile();
         const result=nativeBirth.call(this,opts,...rest),after=run(),newLife=lifeId(after);
-        if(rebirth&&after&&!after.ketThuc&&newLife&&newLife!==oldLife&&!opts?.fromCode)markPending(newLife);
+        if(after&&!after.ketThuc&&newLife&&newLife!==oldLife&&!opts?.fromCode){
+          if(!hadChoice&&!profile())markPending(newLife);
+          else if(pendingLife)markPending("");
+        }
         schedule();
         return result;
       };
@@ -9985,7 +10003,10 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
         if(queued)return;queued=true;
         requestAnimationFrame(()=>{
           queued=false;repaint();
-          if(pendingLife&&!waiting())markPending("");
+          if(pendingLife&&tt.phase==="ready"&&(!waiting()||profile())){
+            markPending("");
+            if(mustChoose&&dialog?.open){mustChoose=false;dialog.close();}
+          }
           if(waiting()&&!dialog?.open)open(true);
         });
       }
