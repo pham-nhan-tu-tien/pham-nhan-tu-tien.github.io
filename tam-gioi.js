@@ -62,11 +62,11 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
     if(alternatives)return [modal?prefix+" "+alternatives[1]:alternatives[1],alternatives[2]];
     return [prefix,name];
   }
-  const VKT_TEXT_FONT='"Noto Serif", "Times New Roman", serif';
+  const VKT_TEXT_FONT='"PNTT Serif VI", "Noto Serif", "Times New Roman", serif';
   const VKT_VI_SAMPLE="Đột Phá Tàng Kinh Các Bảo Khố Phi Thăng Thiên Đạo Mảnh Vỡ Hồng Hoang Ngự Linh";
   // Map strings can also come from an older installed pack. Decode only
   // reversible UTF-8 byte runs misread as Windows-1252/Latin-1, never IDs.
-  const VKT_MAP_FONT='"Noto Serif", Cambria, "Times New Roman", Arial, serif';
+  const VKT_MAP_FONT='"PNTT Serif VI", "Noto Serif", Cambria, "Times New Roman", Arial, serif';
   const VKT_MAP_FALLBACK='Cambria, "Times New Roman", Arial, serif';
   const mapFontPending=new Set(),mapLabelLayers=new WeakSet(),mapNameWorlds=new WeakSet();
   let mapFontLoad,mapFaceReady=false,mapFontsSettled=false;
@@ -110,7 +110,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
     // and terrain. Changing the Pixi style key rebuilds pre-load textures.
     const sample=VKT_VI_SAMPLE+" ÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝĂĐĨŨƠƯàáâãèéêìíòóôõùúýăđĩũơư "+
       Array.from({length:90},(_,i)=>String.fromCharCode(0x1ea0+i)).join("");
-    const faces=['400 16px "Noto Serif"','700 16px "Noto Serif"','italic 400 16px "Noto Serif"'];
+    const faces=['400 16px "PNTT Serif VI"','700 16px "PNTT Serif VI"','italic 400 16px "PNTT Serif VI"'];
     mapFontLoad=Promise.allSettled(faces.map(font=>Promise.resolve().then(()=>doc.fonts.load(font,sample))))
       .then(rows=>{
         mapFontsSettled=true;
@@ -148,7 +148,7 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
   }
   function warmVktTypography(doc=document){
     if(typeof doc.fonts?.load!=="function")return;
-    for(const weight of [400,700])void doc.fonts.load(weight+' 16px "Noto Serif"',VKT_VI_SAMPLE).catch(()=>{});
+    for(const weight of [400,700])void doc.fonts.load(weight+' 16px "PNTT Serif VI"',VKT_VI_SAMPLE).catch(()=>{});
   }
   function installRealmTitleLayout(doc=document){
     if(!doc.body)return;
@@ -3999,75 +3999,118 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
     const timer=setTimeout(release,6200);
     return release;
   }
-  // A game can finish boot on the rebirth screen with no active run. The
-  // native newRun event is also a map entry point, not just initial boot.
-  function maybeStartImperialTrial(tt){
-    const world=tt.game?.env?.world,s=tt.state(),run=s.run;
-    if(!world||!run||s.saveLock||tt.game.locked||document.querySelector("dialog[open]"))return;
-    const map=tt.map,cam=map?.cam;
-    const view=map?.app?.canvas??document.querySelector("#map canvas");
-    if(!view||!cam?.worldToScreen||!cam?.screenToWorld||!cam?.centerOn)return;
-    const nativeMap={
-      prepareCombat(target){return window.__pnttPrepareRoyalCombat?.(tt.game,tt.state().run,target);},
-      manors(target){return window.__pnttRoyalManors?.(tt.game,target)??[];},
-      palace(target){return window.__pnttRoyalPalace?.(tt.game,target)??null;},
-      onPaint(callback){
-        // The native map can skip frames. Update the guide only after the
-        // canvas presents the new camera, not ahead of it on pointer events.
-        const app=map.app,previous=app?.render;
-        if(typeof previous!=="function")return;
-        const hasOwn=Object.hasOwn(app,"render");
-        function present(...args){
-          const result=previous.apply(this,args);
-          callback();
-          return result;
-        }
-        app.render=present;
-        return ()=>{
-          if(app.render===present){
-            if(hasOwn)app.render=previous;else delete app.render;
-          }
-        };
-      },
-      frame(){
-        const [x,y]=cam.screenToWorld(cam.width/2,cam.height/2),scale=cam.scale;
-        let moved=false;
-        nativeMap.panBy=(dx,dy)=>{
-          if(tt.game?.env?.world!==world||tt.map!==map||![dx,dy].every(Number.isFinite))return;
-          const r=view.getBoundingClientRect();
-          if(!r.width||!r.height)return;
-          const [nextX,nextY]=cam.screenToWorld(cam.width/2-dx*cam.width/r.width,cam.height/2-dy*cam.height/r.height);
-          moved=true;
-          cam.centerOn(nextX,nextY,cam.scale);map.forceFrame=true;map.requestRender();
-        };
-        nativeMap.zoomAt=(clientX,clientY,factor)=>{
-          if(typeof cam.zoomAt!=="function"||tt.game?.env?.world!==world||tt.map!==map)return;
-          const r=view.getBoundingClientRect();
-          if(!r.width||!r.height)return;
-          const scaleBefore=cam.scale;
-          cam.zoomAt((clientX-r.left)*cam.width/r.width,(clientY-r.top)*cam.height/r.height,factor);
-          moved ||= scaleBefore!==cam.scale;
-          map.forceFrame=true;map.requestRender();
-        };
-        return ()=>{
-          if(!moved||tt.game?.env?.world!==world||tt.map!==map)return;
-          cam.centerOn(x,y,scale);map.forceFrame=true;map.requestRender();
-        };
-      },
-      bounds(){return view.getBoundingClientRect();},
-      project(target){
-        const [x,y]=cam.worldToScreen(target.x,target.y),r=view.getBoundingClientRect();
-        return [r.left+x*r.width/Math.max(1,cam.width),r.top+y*r.height/Math.max(1,cam.height)];
-      }
-    };
-    const identity=ascIdentity(run),loc=run.viTri,date=run.nam;
+  // PNTT keeps its existing IP check and no minimum realm/kiếp. Capture
+  // only a saved, playable incarnation at boot; a new or imported run needs
+  // to reopen the page, and reincarnation cannot arm this visit.
+  function imperialTrialBootIdentity(tt, storage){
+    const run=ascPeek(tt,storage);
+    return run?.viTri&&!run.ketThuc?ascIdentity(run):null;
+  }
+  function bindImperialTrialCamera({map,cam=map?.cam,canvas=map?.app?.canvas,valid,readRun,readWorld}) {
+   if(!map||!canvas||!cam?.worldToScreen||!cam?.screenToWorld||!cam?.centerOn||!valid())return null;
+   function redraw(){map.forceFrame=true;map.requestRender?.();}
+   const position=point=>{
+     const id=point?.id??readRun?.()?.viTri;
+     const p=id&&readWorld?.()?.slot?.(id);
+     return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?p:point;
+   };
+   function coordinates(point){
+     point=position(point);
+     const [x,y]=cam.worldToScreen(point.x,point.y),r=canvas.getBoundingClientRect();
+     return [r.left+x*r.width/Math.max(1,cam.width),r.top+y*r.height/Math.max(1,cam.height)];
+   }
+   return {
+    bounds:()=>canvas.getBoundingClientRect(),
+    project:coordinates,
+    onPaint(callback,invalid){
+     let frame;
+     const pulse=()=>{if(!valid()){invalid?.();return;}callback();frame=requestAnimationFrame(pulse);};
+     frame=requestAnimationFrame(pulse);
+     return ()=>cancelAnimationFrame(frame);
+    },
+    frame(target,origin){
+     const [x,y]=cam.screenToWorld(cam.width/2,cam.height/2),scale=cam.scale;
+     let moved=false,closed=false,userMoved=false,ticks=0,retries=0,firstFit, fogTick;
+     const ensureVisible=()=>{
+      if(closed||userMoved||!valid()||!target||!origin)return;
+      const r=canvas.getBoundingClientRect();
+      if(!r.width||!r.height||!(cam.scale>0))return;
+      const on=p=>{const [px,py]=coordinates(p);const m=Math.min(80,r.width*.11,r.height*.16);
+        return px>=r.left+m&&px<=r.right-m&&py>=r.top+m&&py<=r.bottom-m;};
+      if(on(target)&&on(origin))return;
+      const a=position(origin),b=position(target),dx=Math.abs(b.x-a.x),dy=Math.abs(b.y-a.y);
+      const next=Math.min(cam.scale,cam.width*.68/Math.max(1,dx),cam.height*.61/Math.max(1,dy));
+      if(!Number.isFinite(next)||next<=0)return;
+      cam.centerOn((b.x+a.x)/2,(b.y+a.y)/2,next);
+      moved=true;redraw();
+     };
+     // The native camera may perform a final recenter during boot. Recheck briefly
+     // until both ends are visible; never fight intentional pan or zoom.
+     const settle=()=>{if(closed||userMoved||!valid())return;if(ticks++%8===0&&retries++<8)ensureVisible();
+       if(ticks<64)firstFit=requestAnimationFrame(settle);};
+     ensureVisible();firstFit=requestAnimationFrame(settle);
+  
+     let restoreFog, activeFog, activeDraw;
+     function uncover(){
+      if(closed||!valid())return;
+      const fog=map.fog, circles=readRun?.()?.vungDaMo;
+      if(!target||!Array.isArray(circles)||typeof fog?.redraw!=='function')return;
+      if(activeFog===fog&&activeDraw===fog.redraw){activeDraw.refresh?.(circles);return;}
+      restoreFog?.();
+      const before=fog.redraw;
+      const circle=()=>{const p=position(target);return [p.x,p.y,Math.max(64,Math.min(240,70/Math.max(.1,cam.scale)))];};
+      let lastMask=circle().join(',');
+      function draw(discs,_start,...rest){return before.call(this,Array.isArray(discs)?[...discs,circle()]:discs,0,...rest);}
+      draw.refresh=discs=>{const next=circle().join(",");if(next!==lastMask){lastMask=next;draw.call(fog,discs,0);redraw();}};
+      activeFog=fog;activeDraw=draw;fog.redraw=draw;
+      try{draw.call(fog,circles,0);redraw();}catch(_){fog.redraw=before;activeDraw=null;return;}
+      restoreFog=()=>{
+       if(fog.redraw===draw)fog.redraw=before;
+       if(!valid())return;
+       const original=readRun?.()?.vungDaMo;
+       if(Array.isArray(original))try{fog.redraw(original,0);redraw();}catch(_){}
+      };
+     }
+     // Retry long enough to survive replacement of the decorative native fog.
+     uncover();let checks=0;
+     fogTick=setInterval(()=>{if(closed||++checks>=12){clearInterval(fogTick);return;}uncover();},250);
+     this.panBy=(dx,dy)=>{
+      if(closed||!valid()||![dx,dy].every(Number.isFinite))return;
+      const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;
+      const [nx,ny]=cam.screenToWorld(cam.width/2-dx*cam.width/r.width,cam.height/2-dy*cam.height/r.height);
+      userMoved=true;moved=true;cam.centerOn(nx,ny,cam.scale);redraw();
+     };
+     this.zoomAt=(cx,cy,k)=>{
+      if(closed||!valid()||typeof cam.zoomAt!=='function'||![cx,cy,k].every(Number.isFinite)||k<=0)return;
+      const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;
+      userMoved=true;const before=cam.scale;
+      cam.zoomAt((cx-r.left)*cam.width/r.width,(cy-r.top)*cam.height/r.height,k);
+      moved||=before!==cam.scale;redraw();
+     };
+     return ()=>{if(closed)return;closed=true;cancelAnimationFrame(firstFit);clearInterval(fogTick);restoreFog?.();if(moved&&valid()){cam.centerOn(x,y,scale);redraw();}};
+    }
+   };
+  }
+  function maybeStartImperialTrial(tt,bootIdentity){
+    const game=tt.game,world=game?.env?.world,s=tt.state(),run=s.run;
+    if(!bootIdentity||ascIdentity(run)!==bootIdentity||!world||world.geoV22?.upper||
+      !run||s.saveLock||game.locked||document.querySelector("dialog[open]"))return;
+    const map=tt.map,loc=run.viTri,date=run.nam;
+    const current=()=>tt.map===map&&game.env.world===world&&ascIdentity(tt.state().run)===bootIdentity;
     const guard=()=>{
-      if(tt.phase!=="ready"||tt.game.env.world!==world||tt.game.locked||document.querySelector("dialog[open]"))return false;
+      if(tt.phase!=="ready"||!current()||game.locked||document.querySelector("dialog[open]"))return false;
       const next=tt.state(),live=next.run;
-      return !next.saveLock&&!live?.ketThuc&&!live?.tran&&!live?.active&&!live?.realmTrip&&
-        live?.viTri===loc&&live?.nam===date&&ascIdentity(live)===identity;
+      return !next.saveLock&&!live?.ketThuc&&!live?.tran&&!live?.active&&!live?.realmTrip&&!live?.longAction&&
+        live?.viTri===loc&&live?.nam===date;
     };
-    if(guard())void window.PNTTCoronation?.maybeStart({world,run,guard,nativeMap,retry:()=>maybeStartImperialTrial(tt)});
+    if(!guard())return;
+    const nativeMap=bindImperialTrialCamera({map,valid:current,readRun:()=>tt.state().run,readWorld:()=>game.env.world,
+      canvas:map?.app?.canvas??document.querySelector("#map canvas")});
+    if(!nativeMap)return;
+    nativeMap.prepareCombat=target=>window.__pnttPrepareRoyalCombat?.(game,tt.state().run,target);
+    nativeMap.manors=target=>window.__pnttRoyalManors?.(game,target)??[];
+    nativeMap.palace=target=>window.__pnttRoyalPalace?.(game,target)??null;
+    void window.PNTTCoronation?.maybeStart({world,run,guard,nativeMap,retry:()=>maybeStartImperialTrial(tt,bootIdentity)});
   }
   function installGeographyLifecycle(tt,mod){
     let inFlight=null;
@@ -4134,7 +4177,6 @@ import {installWinterGate, GATE as WINTER_GATE} from "./winter-gate.mjs";
       queueMicrotask(async()=>{
         try{
           await refresh();
-          maybeStartImperialTrial(tt);
         }
         finally{
           if(release){
@@ -9922,6 +9964,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
   (window.phamNhanBuiltinQueue ??= []).push({
     id: MOD,
     boot(tt, mod) {
+      const trialOnOpen=imperialTrialBootIdentity(tt,localStorage);
       const realms = tt.core["kernel/realms"];
       const ladder = realms?.CANH_GIOI;
       const gate = Array.isArray(ladder) ? ladder.findIndex(x=>x.id===GATE) : -1;
@@ -10169,9 +10212,9 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
           warmVktTypography();
           warmVktMapNames(tt);
           const refreshGeography=installGeographyLifecycle(tt,mod);
-          refreshGeography().then(()=>maybeStartImperialTrial(tt)).catch(error=>console.warn("Địa đồ bổ sung:",error));
-          tt.subscribe?.(()=>maybeStartImperialTrial(tt));
-          document.addEventListener("close",()=>requestAnimationFrame(()=>maybeStartImperialTrial(tt)),true);
+          refreshGeography().then(()=>maybeStartImperialTrial(tt,trialOnOpen)).catch(error=>console.warn("Địa đồ bổ sung:",error));
+          tt.subscribe?.(()=>maybeStartImperialTrial(tt,trialOnOpen));
+          document.addEventListener("close",()=>requestAnimationFrame(()=>maybeStartImperialTrial(tt,trialOnOpen)),true);
           upperStats.ready();
           enableNpcFloor();
           applyState(tt.state());
